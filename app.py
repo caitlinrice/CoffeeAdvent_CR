@@ -106,7 +106,16 @@ def display_matching(notes1, notes2, row_ind, col_ind, sim_matrix, rarity1, rari
         print("\nAll notes from the second participant were matched.")
 
 
-def process_tasting_notes(participants_messages, official_message, sim_threshold=0.5, verbose=True):
+def process_tasting_notes(participants_messages, official_messages_dict, sim_threshold=0.5, verbose=True):
+    """
+    Process tasting notes with multiple official reference sources.
+
+    Args:
+        participants_messages: dict of {participant_name: message_text}
+        official_messages_dict: dict of {source_name: message_text} (e.g., {'Onyx': '...', 'Instagram': '...'})
+        sim_threshold: similarity threshold for matching
+        verbose: whether to print detailed output
+    """
     # Extract participant tasting notes
     participants_notes = {}
     participants_embeddings = {}
@@ -122,41 +131,82 @@ def process_tasting_notes(participants_messages, official_message, sim_threshold
         participants_embeddings[participant] = embeddings
         participants_rarity[participant] = [rarity_scores, closest_wheel_notes, dist_to_wheel]
 
-    # Extract official notes
-    official_notes = extract_tasting_notes(official_message).notes
-    official_embeddings = get_embeddings(official_notes)
-    official_rarity_scores, official_closest_wheel_notes, official_dist_to_wheel = get_rarity_scores(official_notes,
-                                                                                                    official_embeddings)
+    # Extract all official notes sources
+    official_notes_dict = {}
+    official_embeddings_dict = {}
+    official_rarity_dict = {}
 
-    # Compute similarity to official notes
+    for source_name, message in official_messages_dict.items():
+        notes = extract_tasting_notes(message).notes
+        embeddings = get_embeddings(notes)
+        rarity_scores, closest_wheel_notes, dist_to_wheel = get_rarity_scores(notes, embeddings)
+
+        official_notes_dict[source_name] = notes
+        official_embeddings_dict[source_name] = embeddings
+        official_rarity_dict[source_name] = [rarity_scores, closest_wheel_notes, dist_to_wheel]
+
+    # Compute similarity to each official source
     scores_to_official = {}
-    for participant in participants_notes:
-        notes1 = participants_notes[participant]
-        embeddings1 = participants_embeddings[participant]
-        rarity_scores, closest_wheel_notes, dist_to_wheel = get_rarity_scores(notes1, embeddings1)
+    for source_name in official_messages_dict.keys():
+        scores_to_official[source_name] = {}
 
-        notes2 = official_notes
-        embeddings2 = official_embeddings
+        official_notes = official_notes_dict[source_name]
+        official_embeddings = official_embeddings_dict[source_name]
+        official_rarity_scores, official_closest_wheel_notes, official_dist_to_wheel = official_rarity_dict[source_name]
 
-        sim_matrix = compute_similarity_matrix(embeddings1, embeddings2)
-        row_ind, col_ind, total_similarity, matched_similarities = optimal_matching(sim_matrix)
+        for participant in participants_notes:
+            notes1 = participants_notes[participant]
+            embeddings1 = participants_embeddings[participant]
+            rarity_scores, closest_wheel_notes, dist_to_wheel = get_rarity_scores(notes1, embeddings1)
 
-        adjusted_score = adjusted_similarity_with_threshold(
-            notes1, notes2, total_similarity, (row_ind, col_ind), matched_similarities, similarity_threshold=sim_threshold)
+            notes2 = official_notes
+            embeddings2 = official_embeddings
 
-        scores_to_official[participant] = adjusted_score
+            sim_matrix = compute_similarity_matrix(embeddings1, embeddings2)
+            row_ind, col_ind, total_similarity, matched_similarities = optimal_matching(sim_matrix)
 
-        # Display matching for debugging
-        if verbose:
-            print(f"\nMatches between {participant} and Official Notes:")
-            display_matching(notes1, notes2, row_ind, col_ind, sim_matrix,
-                             rarity_scores, official_rarity_scores,
-                             closest_wheel_notes, official_closest_wheel_notes,
-                             similarity_threshold=sim_threshold)
+            adjusted_score = adjusted_similarity_with_threshold(
+                notes1, notes2, total_similarity, (row_ind, col_ind), matched_similarities, similarity_threshold=sim_threshold)
 
-    # Determine the closest participant to the official notes
-    winner = max(scores_to_official, key=scores_to_official.get)
-    if verbose: print(f"The participant closest to the official notes is {winner}.")
+            scores_to_official[source_name][participant] = adjusted_score
+
+            # Display matching for debugging
+            if verbose:
+                print(f"\nMatches between {participant} and {source_name} Notes:")
+                display_matching(notes1, notes2, row_ind, col_ind, sim_matrix,
+                                 rarity_scores, official_rarity_scores,
+                                 closest_wheel_notes, official_closest_wheel_notes,
+                                 similarity_threshold=sim_threshold)
+
+        # Determine the closest participant to this official source
+        winner = max(scores_to_official[source_name], key=scores_to_official[source_name].get)
+        if verbose: print(f"The participant closest to the {source_name} notes is {winner}.")
+
+    # Compare official sources against each other (if more than one)
+    official_sources = list(official_messages_dict.keys())
+    if len(official_sources) > 1 and verbose:
+        print("\n" + "="*60)
+        print("COMPARING OFFICIAL SOURCES")
+        print("="*60)
+        for i in range(len(official_sources)):
+            for j in range(i + 1, len(official_sources)):
+                source1, source2 = official_sources[i], official_sources[j]
+                notes1, embeddings1 = official_notes_dict[source1], official_embeddings_dict[source1]
+                rarity_scores1, closest_wheel_notes1, dist_to_wheel1 = official_rarity_dict[source1]
+                notes2, embeddings2 = official_notes_dict[source2], official_embeddings_dict[source2]
+                rarity_scores2, closest_wheel_notes2, dist_to_wheel2 = official_rarity_dict[source2]
+
+                sim_matrix = compute_similarity_matrix(embeddings1, embeddings2)
+                row_ind, col_ind, total_similarity, matched_similarities = optimal_matching(sim_matrix)
+
+                adjusted_score = adjusted_similarity_with_threshold(
+                    notes1, notes2, total_similarity, (row_ind, col_ind), matched_similarities, similarity_threshold=sim_threshold)
+
+                print(f"\nMatches between {source1} and {source2} (Score: {adjusted_score:.4f}):")
+                display_matching(notes1, notes2, row_ind, col_ind, sim_matrix,
+                                rarity_scores1, rarity_scores2,
+                                closest_wheel_notes1, closest_wheel_notes2,
+                                similarity_threshold=sim_threshold)
 
     # Compute pairwise similarities between participants
     participants = list(participants_notes.keys())
@@ -236,7 +286,9 @@ def index():
 
 # Store submissions temporarily in a global variable (for demo purposes)
 submissions = {}
-official_message = "The coffee features tasting notes of dark chocolate, orange zest, and oolong tea."
+official_messages_default = {
+    "Onyx": "The coffee features tasting notes of dark chocolate, orange zest, and oolong tea."
+}
 
 @app.route('/submit_notes', methods=['POST'])
 def submit_notes():
@@ -254,7 +306,7 @@ def results():
         return "No submissions yet."
 
     # Process the tasting notes
-    scores_to_official, pairwise_scores = process_tasting_notes(submissions, official_message)
+    scores_to_official, pairwise_scores = process_tasting_notes(submissions, official_messages_default)
 
     return render_template('results.html', scores_to_official=scores_to_official, pairwise_scores=pairwise_scores)
 
@@ -266,19 +318,29 @@ def run_local_demo(day, verbose=True):
     # Load notes from CSV (Shervin and Caitlin only)
     db = load_notes_from_csv(participants=['shervin', 'caitlin'])
 
-    # Official tasting notes
-    official_message = db[day]['Onyx']
+    # Separate official sources from participants
+    official_sources = ['Onyx', 'Instagram']
+    official_messages = {}
+    participants_messages = {}
 
-    # everyone but onyx
-    participants_messages = dict((k,v) for k, v in db[day].items() if k != 'Onyx')
+    for key, value in db[day].items():
+        if key in official_sources:
+            official_messages[key] = value
+        else:
+            participants_messages[key] = value
 
     # Process the tasting notes
-    scores_to_official, pairwise_scores = process_tasting_notes(participants_messages, official_message, verbose=verbose)
+    scores_to_official, pairwise_scores = process_tasting_notes(participants_messages, official_messages, verbose=verbose)
 
     # Display the results
-    print("\nScores to Official Notes:")
-    for i, (participant, score) in enumerate(sorted(scores_to_official.items(), key=lambda x: x[1], reverse=True)):
-        print(f"{i+1}. {participant}: {score:.4f}")
+    print("\n" + "="*60)
+    print("FINAL SCORES")
+    print("="*60)
+
+    for source_name in official_messages.keys():
+        print(f"\nScores to {source_name} Notes:")
+        for i, (participant, score) in enumerate(sorted(scores_to_official[source_name].items(), key=lambda x: x[1], reverse=True)):
+            print(f"{i+1}. {participant}: {score:.4f}")
 
     print("\nPairwise Agreement Scores:")
     for i, (pair, score) in enumerate(sorted(pairwise_scores.items(), key=lambda x: x[1], reverse=True)):
@@ -287,20 +349,20 @@ def run_local_demo(day, verbose=True):
 if __name__ == '__main__':
 
     if len(sys.argv) > 1:
-        day = int(sys.argv[1])  # Convert the argument to an integer
+        if sys.argv[1] == '--all':
+            # Run all days 1-21
+            for day in range(1, 22):
+                print(f"\n{'='*80}")
+                print(f"DAY {day}")
+                print(f"{'='*80}")
+                run_local_demo(day=day, verbose=False)
+        else:
+            day = int(sys.argv[1])  # Convert the argument to an integer
+            run_local_demo(day=day, verbose=True)
     else:
         day = 1
-
-    # just running all the functions with manually input notes from people's signal messages
-    # so, no sqlite or anything, just all the day's data in a big dictionary
-    run_local_demo(day=day, verbose=True)
-
-    #for day in range(1, 9):
-    #    print("Day", day)
-    #    run_local_demo(day=day, verbose=False)
-
-    #for day in range(9, 12):
-    #    print("Day", day)
-    #    run_local_demo(day=day, verbose=False)
+        # just running all the functions with manually input notes from people's signal messages
+        # so, no sqlite or anything, just all the day's data in a big dictionary
+        run_local_demo(day=day, verbose=True)
 
     # run_app() # for running as a Flask web app with sqlite backend

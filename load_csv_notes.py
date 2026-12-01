@@ -49,6 +49,14 @@ def load_notes_from_csv(csv_path='./data/onyx_advent_2025.csv', participants=Non
         if pd.notna(row['onyx_notes']) and str(row['onyx_notes']).strip():
             db[day]['Onyx'] = str(row['onyx_notes'])
 
+        # Load Instagram notes
+        if 'instagram_notes' in df.columns:
+            if pd.notna(row['instagram_notes']) and str(row['instagram_notes']).strip():
+                instagram_notes = str(row['instagram_notes'])
+                # Skip if it's just "n/a"
+                if instagram_notes.lower() != 'n/a':
+                    db[day]['Instagram'] = instagram_notes
+
     return db
 
 
