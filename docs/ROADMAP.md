@@ -7,8 +7,7 @@ Written 2026-11-18, which leaves about two weeks before day 1. Effort estimates 
 - [x] Google Sheet [Onyx Coffee 2026](https://docs.google.com/spreadsheets/d/1bmFtorIKrFUDjDeZV_OIPkRN5jK317Do5SEzLbuLjfY/edit), one tab per taster.
 - [ ] Publish the **entire document** as CSV and add the link to `.env` as
       `SEASON_SHEET_PUBLISHED_URL` (README, Daily workflow).
-- [ ] When the Ash, Kelly and Ben tabs are added, register their gids in `config.TASTER_TAB_GIDS`
-      (or ask Claude to "register the new tabs").
+- [x] Ash, Kelly and Ben tabs added and registered in `config.TASTER_TAB_GIDS` (2026-12-01).
 - [ ] Day 1: run `.venv/bin/python score_day.py 1` and check the results page.
 
 ## During the season (ideas)

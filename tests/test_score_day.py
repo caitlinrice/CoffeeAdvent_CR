@@ -135,5 +135,7 @@ def test_published_link_to_tab_urls(monkeypatch):
         "https://docs.google.com/spreadsheets/d/e/2PACX-abc/pub?gid=760656589&single=true&output=csv"
 
 
-def test_missing_tabs_reported():
+def test_missing_tabs_reported(monkeypatch):
+    assert season_sheet.missing_tabs() == []                # all five tabs registered in config
+    monkeypatch.setattr(config, "TASTER_TAB_GIDS", {"shervin": 1, "caitlin": 2})
     assert season_sheet.missing_tabs() == ["Ash", "Kelly", "Ben"]

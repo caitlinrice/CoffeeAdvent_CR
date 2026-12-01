@@ -18,7 +18,7 @@ The scorer downloads the sheet through the publish-to-web link in `.env` and eac
 connector call, load the Sheets tools and read the `anthropic-skills:google-workspace` skill.
 
 ## Register new taster tabs
-When tabs are added (Ash, Kelly and Ben were due 2026-12-01):
+When tabs are added (Ash, Kelly and Ben were added 2026-12-01; all five are registered):
 1. Read the sheet's tab list with `get_spreadsheet` (`fields: ["sheets.properties"]`).
 2. Check each new tab's row 1 has `Day`, a header containing "Notes" and one containing "Rating".
 3. Add each tab's `sheetId` to `config.TASTER_TAB_GIDS` under the lowercase taster name.

@@ -19,9 +19,9 @@ SHEET_MAIN_GID = 0
 TASTER_TAB_GIDS = {
     "shervin": 2083045137,
     "caitlin": 760656589,
-    # "ash": ...,    # tabs being added 2026-12-01
-    # "kelly": ...,
-    # "ben": ...,
+    "ash": 411001,
+    "kelly": 411002,
+    "ben": 411003,
 }
 
 # Local snapshot of the Main Sheet tab, in the wide `<participant>_notes` / `_rating` format.
