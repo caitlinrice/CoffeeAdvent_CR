@@ -2,6 +2,8 @@ from openai_stuff import get_embeddings, extract_tasting_notes
 import os
 import numpy as np
 import requests
+
+import api_cache
 from typing import List, Tuple, Any
 
 
@@ -31,37 +33,29 @@ level_3 = [
     "Molasses", "Maple Syrup", "Caramelized", "Honey"]
 flavor_wheel_terms = level_1 + level_2 + level_3
 
-def get_ngram_frequency(phrase: str, cache={}) -> float:
-    """Get frequency from NGRAMS API with caching"""
-    if phrase in cache:
-        return cache[phrase]
-        
-    base_url = "https://api.ngrams.dev"
-    corpus = "eng"
-    
-    url = f"{base_url}/{corpus}/search"
-    params = {
-        "query": phrase,
-        "flags": "cr",
-        "limit": 1
-    }
-    
+def _fetch_ngram_frequency(phrase: str) -> float:
+    """Relative frequency of a phrase from api.ngrams.dev (1e-10 if not found)."""
+    response = requests.get("https://api.ngrams.dev/eng/search",
+                            params={"query": phrase, "flags": "cr", "limit": 1}, timeout=20)
+    response.raise_for_status()
+    data = response.json()
+    return data["ngrams"][0]["relTotalMatchCount"] if data["ngrams"] else 1e-10
+
+
+def get_ngram_frequency(phrase: str) -> float:
+    """N-gram frequency, cached on disk (api_cache) so the live API is only hit once per phrase.
+    Network errors fall back to 1e-10 and are not cached, so they get retried next run."""
+    key = api_cache.make_key(phrase)
+    hit = api_cache.get("ngram", key)
+    if hit is not None:
+        return hit
     try:
-        response = requests.get(url, params=params)
-        response.raise_for_status()
-        data = response.json()
-        
-        if data["ngrams"]:
-            freq = data["ngrams"][0]["relTotalMatchCount"]
-        else:
-            freq = 1e-10  # Very small number for phrases not found
-            
-        cache[phrase] = freq
-        return freq
-            
+        freq = _fetch_ngram_frequency(phrase)
     except Exception as e:
         print(f"Error getting frequency for '{phrase}': {str(e)}")
         return 1e-10
+    api_cache.put("ngram", key, freq)
+    return freq
 
 def compute_frequency_rarity(phrase: str) -> float:
     """Convert ngram frequency to rarity score"""

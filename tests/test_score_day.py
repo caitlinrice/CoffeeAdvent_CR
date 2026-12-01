@@ -1,0 +1,139 @@
+import json
+import sys
+
+import pytest
+
+import config
+import season_report
+import season_sheet
+import score_day
+from tests.conftest import write_main_sheet, write_tab
+from tests.test_loaders import FORM_CSV
+from load_csv_notes import get_participant_ratings, load_notes_from_csv
+
+
+def run(monkeypatch, *args):
+    monkeypatch.setattr(sys, "argv", ["score_day.py", "--no-fetch", *map(str, args)])
+    score_day.main()
+
+
+DAY1_NOTES = {
+    "Shervin": ("jasmine, peach", "8"),
+    "Caitlin": ("cherry, cocoa, honey", "7.5"),
+    "Ash": ("cherry, tobacco", "6"),
+    "Kelly": ("lemon", "7"),
+    "Ben": ("cocoa, honey", "9"),
+}
+DAY1_MAIN = {1: {"onyx_notes": "Cherry | Cocoa | Honey", "bean": "Kenya Gakuyu-Ini AA", "process": "Washed"}}
+
+
+def write_tabs(notes=DAY1_NOTES, day=1):
+    config.SHEET_TABS_DIR.mkdir(parents=True, exist_ok=True)
+    for name, (n, r) in notes.items():
+        write_tab(config.SHEET_TABS_DIR / f"{name.lower()}.csv", name, {day: (n, r)})
+
+
+def test_tabs_overlay_main_sheet(season):
+    write_main_sheet(config.DATA_CSV, {1: {"caitlin_notes": "typed in main", "caitlin_rating": "5", **DAY1_MAIN[1]}})
+    write_tabs({"Caitlin": ("from my tab", "6.5"), "Ash": ("", "")})
+    db = load_notes_from_csv()
+    assert db[1]["Caitlin"] == "from my tab"                # tab wins over Main Sheet
+    assert db[1]["Onyx"] == "Cherry | Cocoa | Honey"       # official notes from Main Sheet
+    assert "Ash" not in db[1]                               # empty tab cell isn't a submission
+    assert get_participant_ratings()[1]["Caitlin"] == 6.5
+
+
+def test_waits_for_everyone_by_default(season, fake_models, monkeypatch, capsys):
+    write_main_sheet(config.DATA_CSV, DAY1_MAIN)
+    write_tabs({k: DAY1_NOTES[k] for k in ("Shervin", "Caitlin")})
+    run(monkeypatch)
+    out = capsys.readouterr().out
+    assert "Day 1: waiting for Ash, Kelly, Ben." in out
+    assert not (config.SEASON_DIR / "days" / "day_01.json").exists()
+
+
+def test_now_scores_whoever_is_in_and_stays_blind(season, fake_models, monkeypatch, capsys):
+    config.FORM_SNAPSHOT.write_text(FORM_CSV)           # optional form path still works
+    run(monkeypatch, "--now")
+    out = capsys.readouterr().out
+
+    day1 = json.loads((config.SEASON_DIR / "days" / "day_01.json").read_text())
+    assert day1["winners"]["Onyx"] == "Caitlin"
+    assert day1["vs"]["Onyx"]["Caitlin"]["score"] == pytest.approx(1.0)
+    assert day1["tasters"] == ["Shervin", "Caitlin"]
+    assert day1["missing"] == ["Ash", "Kelly", "Ben"]
+    assert day1["ratings"] == {"Shervin": 8.5, "Caitlin": 7.5}
+
+    assert not (config.SEASON_DIR / "days" / "day_02.json").exists()
+    assert "Day 2: waiting for Shervin, Ash, Kelly, Ben, official notes." in out
+    assert "lemon" not in out
+    page = (config.SEASON_DIR / "results.html").read_text()
+    assert "Day 1" in page and "lemon" not in page
+    assert "| Wins vs Onyx | 0 | 1 | 0 | 0 | 0 |" in (config.SEASON_DIR / "leaderboard.md").read_text()
+
+
+def test_full_day_from_tabs(season, fake_models, monkeypatch):
+    write_main_sheet(config.DATA_CSV, DAY1_MAIN)
+    write_tabs()
+    run(monkeypatch, 1)
+    day1 = json.loads((config.SEASON_DIR / "days" / "day_01.json").read_text())
+    assert day1["missing"] == []
+    assert day1["winners"]["Onyx"] == "Caitlin"
+    assert day1["coffee"] == {"bean": "Kenya Gakuyu-Ini AA", "process": "Washed"}
+    assert len(day1["agreement"]) == 10                     # 5 tasters -> 10 pairs
+    assert day1["ratings"]["Ben"] == 9.0
+    assert "Caitlin 1, Shervin 0" in season_report.standings_line()
+
+
+def test_late_notes_rescore_the_day(season, fake_models, monkeypatch):
+    write_main_sheet(config.DATA_CSV, DAY1_MAIN)
+    write_tabs({k: v for k, v in DAY1_NOTES.items() if k not in ("Kelly", "Ben")})
+    run(monkeypatch, 1, "--now")
+    assert json.loads((config.SEASON_DIR / "days" / "day_01.json").read_text())["missing"] == ["Kelly", "Ben"]
+    write_tabs()
+    run(monkeypatch, 1)
+    assert json.loads((config.SEASON_DIR / "days" / "day_01.json").read_text())["missing"] == []
+
+
+def test_explicit_day_with_no_entries(season, fake_models, monkeypatch, capsys):
+    run(monkeypatch, 3)
+    assert "Day 3: waiting for everyone." in capsys.readouterr().out
+
+
+def test_refresh_downloads_main_and_tabs(season, tmp_path):
+    main = tmp_path / "main_export.csv"
+    write_main_sheet(main, DAY1_MAIN)
+    tab = tmp_path / "caitlin_export.csv"
+    write_tab(tab, "Caitlin", {1: ("cherry, cocoa", "7")})
+    out = season_sheet.refresh(main_source=str(main), tab_sources={"caitlin": str(tab)})
+    assert out["tabs"] == {"caitlin": config.SHEET_TABS_DIR / "caitlin.csv"}
+    db = load_notes_from_csv()
+    assert db[1] == {"Caitlin": "cherry, cocoa", "Onyx": "Cherry | Cocoa | Honey"}
+
+
+def test_refresh_rejects_wrong_tabs_and_keeps_local_copy(season, tmp_path):
+    before = config.DATA_CSV.read_text()
+    brew = tmp_path / "brew.csv"
+    brew.write_text("Day,Filter type,Grind size (µm),Final drain time\n1,Flat,Not published,4:20\n")
+    with pytest.raises(RuntimeError, match="Main Sheet"):
+        season_sheet.refresh(main_source=str(brew), tab_sources={})
+    main = tmp_path / "main.csv"
+    write_main_sheet(main)
+    with pytest.raises(RuntimeError, match="caitlin"):
+        season_sheet.refresh(main_source=str(main), tab_sources={"caitlin": str(brew)})
+    page = tmp_path / "page.csv"
+    page.write_text("<!doctype html><html><body>Sign in</body></html>")
+    with pytest.raises(RuntimeError, match="web page"):
+        season_sheet.refresh(main_source=str(page), tab_sources={})
+    assert config.DATA_CSV.read_text() == before
+
+
+def test_published_link_to_tab_urls(monkeypatch):
+    monkeypatch.setenv("SEASON_SHEET_PUBLISHED_URL",
+                       "https://docs.google.com/spreadsheets/d/e/2PACX-abc/pub?gid=0&single=true&output=csv")
+    assert season_sheet.tab_url(760656589) == \
+        "https://docs.google.com/spreadsheets/d/e/2PACX-abc/pub?gid=760656589&single=true&output=csv"
+
+
+def test_missing_tabs_reported():
+    assert season_sheet.missing_tabs() == ["Ash", "Kelly", "Ben"]

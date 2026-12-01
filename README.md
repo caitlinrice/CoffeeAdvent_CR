@@ -1,61 +1,99 @@
-Add a .env file to root that says:
+# Coffee Advent 2026
 
- `OPENAI_API_KEY=sk-proj-FfbiTV...`
+Every December we taste the Onyx Coffee advent calendar, write tasting notes and a rating, and
+score whose notes came closest to the official notes from Onyx (and from Onyx's Instagram).
+2026 tasters: Shervin, Caitlin, Ash, Kelly, and Ben.
+This repo does that scoring with an LLM plus embeddings.
 
+## Setup
 
- I have a half-baked Flask web app for putting in data and running the algo, but I wouldn't use it. 
+```bash
+uv venv --python 3.12 .venv && uv pip install --python .venv -r requirements.txt
+# .env needs OPENAI_API_KEY (embeddings) and ANTHROPIC_API_KEY (Claude extraction); never commit it
+```
 
- Instead, just run `python app.py` and it will run `run_local_demo()` which just uses a manually created dictionary of people's notes for the day.
+## Season settings
 
- TODO: make web app more usable, including adding field for which day is being input. change sqlite schema to add day field. make sure if it is the first entry for that day to skip running the algorithm
+Everything that changes year to year lives in `config.py`: `YEAR`, `NUM_DAYS`, `PARTICIPANTS`,
+`SCORED_PARTICIPANTS`, `OFFICIAL_SOURCES`, and the model names.
 
- Also, I scraped the official tasting notes and obfuscated them with rot13 (see `extract_tasting_notes_2024.py`). Turns out they haven't posted notes for most of the days yet! 
+## Daily workflow
 
-> Qnl 01. Senzvyl: Onxrq Nccyr | Rney Terl | Onxre'f Pubpbyngr | Oreevrf
-> 
-> Qnl 02. Zrkvpb Wbfé Nethryyb Angheny: Fgenjoreel | Jvar | Qnex Pubpbyngr | Yvzr
-> 
-> Qnl 03. Rguvbcvn Unognzh Srxnqh Ntn: Wnfzvar | Ncevpbg | Ubarl | Grn-Yvxr
-> 
-> Qnl 04. Xraln Tvpungunvav NN: Tencrsehvg | Cyhz | Fhtne Pnar | Whvpl
-> 
-> Qnl 05. Thngrznyn Ry Fbpbeeb Znenpngheen: Punzbzvyr | Enj Fhtne | Nccyr | Juvgr Sybjre
-> 
-> Qnl 06. Ry Fnyinqbe Fnagn Ebfn Ubarl: Pbapbeq Tencr | Qrzrenen Fhtne | Ebfr | Qnex Pubpbyngr
-> 
-> Qnl 07. Rguvbcvn Orxryr Xnpunen Angheny: Zvkrq Oreevrf | Wnfzvar | Cyhz | Cvarnccyr
-> 
-> Qnl 08. Pbfgn Evpn Ynf Ynwnf Angheny: Pbapbeq Tencr | Inavyyn | Cbzrtenangr | 60% Qnex Pubpbyngr
-> 
-> Qnl 09. :
-> 
-> Qnl 10. :
-> 
-> Qnl 11. Pbybzovn Ncbagr Ivyyntr Ubarl: Qevrq Pureel | Enj Ubarl | Cncnln | Fvyxl
-> 
-> Qnl 12. :
-> 
-> Qnl 13. :
-> 
-> Qnl 14. :
-> 
-> Qnl 15. :
-> 
-> Qnl 16. Ry Fnyinqbe Fnagn Ebfn:
-> 
-> Qnl 17. :
-> 
-> Qnl 18. Rguvbcvn Funxvfb Srznyr-Cebqhprq Angheny: Cvarnccyr | Fgenjoreel | Wnfzvar | Fjrrg Grn
-> 
-> Qnl 19. :
-> 
-> Qnl 20. :
-> 
-> Qnl 21. :
-> 
-> Qnl 22. :
-> 
-> Qnl 23. :
-> 
-> Qnl 24. :
-> 
+Notes live in the Google Sheet [Onyx Coffee 2026](https://docs.google.com/spreadsheets/d/1bmFtorIKrFUDjDeZV_OIPkRN5jK317Do5SEzLbuLjfY/edit). Each taster has their own tab with
+`Day`, `<Name> Notes` and `<Name> Rating` columns. The **Main Sheet** tab holds `onyx_notes`,
+`instagram_notes` and the coffee details. Brew Guides has the Fellow × Onyx recipes, and
+"Links - after tasting" has spoilers.
+
+**One-time setup:** in the sheet, go to **File → Share → Publish to web** and choose **Entire
+document** and **Comma-separated values (.csv)**. Click **Publish**, then add the link to `.env`:
+```
+SEASON_SHEET_PUBLISHED_URL=https://docs.google.com/spreadsheets/d/e/.../pub?output=csv
+```
+Anyone with that link can read the sheet, so keep it in `.env` and unpublish it after the season.
+
+**When a new taster tab is added**, put its ID (the `gid=` number in the tab's URL) in
+`config.TASTER_TAB_GIDS`, or ask Claude to "register the new tabs". Until then the scorer
+can't see that person's notes, and `score_day.py` says so.
+
+1. **Notes go into each person's tab**, one row per day. Onyx's notes (and Instagram's) and the
+   coffee details go in that day's row on the Main Sheet. You can also paste Signal messages to
+   Claude ("here are day 5's notes") and it fills in the tabs. That's the `advent-day` skill.
+2. **Score the day:**
+   ```bash
+   .venv/bin/python score_day.py 5          # download the sheet, score day 5, update results
+   .venv/bin/python score_day.py 5 --now    # someone's not posting today: score whoever's in
+   .venv/bin/python score_day.py            # (re)score every ready day; free, it's all cached
+   ```
+   A day is scored once all five tasters and Onyx's notes are in. Until then it just lists who's
+   missing. With `--now` it scores whoever's in, and running it again after late notes re-scores
+   the day. Results go to `analysis/season_2026/`:
+   - `results.html`: standings, a heatmap of everyone's daily scores with each day's winner
+     outlined, the race, ratings, taste twins, and a card for each day showing which notes matched
+   - `leaderboard.md`
+   - `days/day_NN.json`
+3. **Or just ask Claude:** "score day 5".
+
+End of season: `save_scores_to_csv.py`, `correlation_analysis.py`, `categorical_analysis.py`.
+To preview the page with last year's data: `ADVENT_YEAR=2025 .venv/bin/python score_day.py --no-fetch --now`.
+
+## How scoring works
+
+Settings are locked for 2026 in `config.py`, chosen by rescoring 2025
+(`analysis/model_comparison_2025/report.html`).
+
+1. Claude Opus 5.5 extracts a clean list of flavor descriptors from each free-text note
+   (`openai_stuff.py`). It skips quality judgments ("harmonious") and brewing comments.
+2. Each descriptor is embedded with OpenAI `text-embedding-3-large`.
+3. Your descriptors and Onyx's are paired 1-to-1 with the Hungarian algorithm on cosine similarity.
+   A pair counts as a match when its similarity is above 0.5.
+4. **Score = soft F1, from 0 to 1.** Precision is the share of your notes that hit theirs, recall is
+   the share of theirs you hit, and the score is their harmonic mean (`scoring.py`). If both of you
+   score the same (usually 0, when nobody matched), the person with the single closest note wins.
+5. Bonus: "rarest note", which combines distance from the SCA flavor wheel with n-gram word
+   frequency (`rarity_metrics.py`).
+
+All API results are cached in `data/cache/`, so re-scoring a day is free and gives the same answer.
+2024 and 2025 used GPT-4o / gpt-4o-mini and an unbounded score (`scoring.py`'s `current` rule).
+
+## Layout
+
+| Path | What |
+|---|---|
+| `config.py` | Season settings |
+| `score_day.py` | **The daily command:** download the sheet, score ready days, rebuild results |
+| `season_sheet.py` | Downloads the Google Sheet: Main Sheet to `data/onyx_advent_2026.csv`, taster tabs to `data/sheet_tabs_2026/` |
+| `pipeline.py` | Scores one day: extract, embed, match, pick winners |
+| `season_report.py` | Builds `leaderboard.md` and `results.html` from the day files |
+| `form_responses.py`, `form/` | Optional Google Form, if the group ever wants to submit directly instead of via Signal |
+| `app.py` | Older single-day runner (`app.py 5`) plus an unused Flask prototype |
+| `scoring.py` | Scoring rules and tiebreak (pure math, no API calls) |
+| `api_cache.py` | On-disk cache for extraction, embedding and n-gram calls |
+| `compare_models.py` | Re-runs a past season across models and rules |
+| `load_csv_notes.py` | Reads the season CSV (works with both the 2025 and 2026 schemas) |
+| `data/` | Season sheets, flavor-wheel embeddings, Hoffmann survey data |
+| `analysis/` | Outputs for the current season |
+| `archive/` | Earlier seasons' outputs and README |
+| `tests/` | Offline test suite (`.venv/bin/python -m pytest`) |
+| `docs/ROADMAP.md` | Prioritized improvement ideas |
+
+Original idea and code: [beneckart/CoffeeAdvent](https://github.com/beneckart/CoffeeAdvent).

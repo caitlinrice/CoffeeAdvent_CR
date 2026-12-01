@@ -58,7 +58,7 @@ def parse_taster_similarity(data_text):
 
 if __name__ == '__main__':
     # This would be your raw data text
-    raw_data = open("output_results_day1-12.txt").read()  # Replace with actual data
+    raw_data = open("archive/2024/output_results_day1-12.txt").read()  # Replace with actual data
     dr = daily_rankings = parse_daily_scores(raw_data)
     ts = taster_similarity = parse_taster_similarity(raw_data)   
     

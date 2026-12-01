@@ -39,3 +39,13 @@ instance/
 # Data files (optional - uncomment if you don't want to track large data files)
 # *.csv
 # *.npz
+
+# API cache (embeddings make it large)
+data/cache/
+
+# Tasting notes stay local: the GitHub fork is public. Commit these deliberately if you both agree.
+data/form_responses_*.csv
+analysis/season_*/
+# The 2026 season sheet is downloaded from Google Sheets and holds everyone's notes.
+data/onyx_advent_2026.csv
+data/sheet_tabs_*/

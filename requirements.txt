@@ -1,0 +1,25 @@
+# Python 3.12 via uv:  uv venv --python 3.12 .venv && uv pip install --python .venv -r requirements.txt
+# Core pipeline
+openai>=1.40          # chat.completions.parse (structured outputs)
+anthropic>=2          # Claude extraction (structured output via output_config.format)
+pydantic>=2
+python-dotenv>=1.0
+numpy>=1.26,<2
+scipy>=1.7
+pandas>=1.4
+requests>=2.31        # ngrams.dev lookups in rarity_metrics.py
+
+# Half-built web app (app.py run_app)
+flask>=3
+flask-sqlalchemy>=3.1
+
+# Analysis scripts
+matplotlib>=3.5
+seaborn>=0.11
+
+# Legacy one-off scripts only (not installed locally)
+# beautifulsoup4      # extract_tasting_notes_2024.py
+# wordcloud           # extract_notes_from_coffee_survey.py
+
+# Tests
+pytest>=8

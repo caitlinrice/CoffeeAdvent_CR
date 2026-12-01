@@ -2,6 +2,9 @@
 Correlation analysis of all numerical variables in the coffee tasting data.
 """
 import pandas as pd
+
+import config
+from load_csv_notes import load_season_sheet
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
@@ -9,19 +12,13 @@ import seaborn as sns
 def load_and_prepare_data():
     """Load CSV data and merge with similarity scores."""
 
-    # Load main CSV
-    df = pd.read_csv('./data/onyx_advent_2025.csv')
-
-    # Filter to valid days only (1-21)
-    df = df[df['Day'].apply(lambda x: str(x).isdigit())].copy()
-    df['day'] = df['Day'].astype(int)
+    # Load this season's sheet (config.DATA_CSV) with normalised column names
+    df = load_season_sheet()
 
     # Clean price columns (remove $ and convert to float)
-    df['box_price'] = df['onyx_box_price'].str.replace('$', '', regex=False).astype(float)
-    df['green_price'] = df['onyx_green_price'].str.replace('$', '', regex=False).astype(float)
 
     # Load similarity scores
-    scores_df = pd.read_csv('./analysis/daily_scores.csv')
+    scores_df = pd.read_csv(config.ANALYSIS_DIR / 'daily_scores.csv')
 
     # Merge
     merged = df.merge(scores_df, on='day', how='left')
@@ -41,7 +38,7 @@ def compute_correlation_matrix(df):
     numerical_cols = [
         'day',
         'shervin_rating', 'caitlin_rating',
-        'grind_size_µm', 'cup_score', 'agtron',
+        'grind_size_um', 'cup_score', 'agtron',
         'box_price', 'green_price',
         'shervin_vs_onyx', 'caitlin_vs_onyx',
         'shervin_vs_instagram', 'caitlin_vs_instagram',
@@ -66,7 +63,7 @@ def create_correlation_heatmap(corr_matrix, output_path='./analysis/correlation_
     rename_map = {
         'shervin_rating': 'Shervin Rating',
         'caitlin_rating': 'Caitlin Rating',
-        'grind_size_µm': 'Grind Size',
+        'grind_size_um': 'Grind Size',
         'cup_score': 'Cup Score',
         'agtron': 'Agtron',
         'box_price': 'Box Price',
@@ -101,7 +98,7 @@ def create_correlation_heatmap(corr_matrix, output_path='./analysis/correlation_
         ax=ax
     )
 
-    ax.set_title('Coffee Advent 2025: Correlation Matrix\n(Ratings, Prices, Scores, Similarity)', fontsize=14, fontweight='bold')
+    ax.set_title(f'Coffee Advent {config.YEAR}: Correlation Matrix\n(Ratings, Prices, Scores, Similarity)', fontsize=14, fontweight='bold')
     plt.xticks(rotation=45, ha='right')
     plt.yticks(rotation=0)
     plt.tight_layout()

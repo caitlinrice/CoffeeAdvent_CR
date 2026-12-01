@@ -1,27 +1,22 @@
 """
-Categorical variable analysis for Coffee Advent 2025.
+Categorical variable analysis for the current Coffee Advent season (config.YEAR).
 Analyzes how process, origin, filter type, and varietal affect scores and ratings.
 """
 import pandas as pd
+
+import config
+from load_csv_notes import load_season_sheet
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
 
 def load_data():
     """Load and merge all data."""
-    # Load main CSV
-    df = pd.read_csv('./data/onyx_advent_2025.csv')
-
-    # Filter to valid days only (1-21)
-    df = df[df['Day'].apply(lambda x: str(x).isdigit())].copy()
-    df['day'] = df['Day'].astype(int)
-
-    # Clean price columns
-    df['box_price'] = df['onyx_box_price'].str.replace('$', '', regex=False).astype(float)
-    df['green_price'] = df['onyx_green_price'].str.replace('$', '', regex=False).astype(float)
+    # Load this season's sheet (config.DATA_CSV) with normalised column names
+    df = load_season_sheet()
 
     # Load similarity scores
-    scores_df = pd.read_csv('./analysis/daily_scores.csv')
+    scores_df = pd.read_csv(config.ANALYSIS_DIR / 'daily_scores.csv')
 
     # Merge
     merged = df.merge(scores_df, on='day', how='left')
@@ -160,7 +155,7 @@ def create_process_visualization(df, output_path='./analysis/process_analysis.pn
     ax4.legend(title='Winner')
     ax4.set_xticklabels(ax4.get_xticklabels(), rotation=0)
 
-    plt.suptitle('Coffee Advent 2025: Analysis by Process Method', fontsize=16, fontweight='bold', y=1.02)
+    plt.suptitle(f'Coffee Advent {config.YEAR}: Analysis by Process Method', fontsize=16, fontweight='bold', y=1.02)
     plt.tight_layout()
     plt.savefig(output_path, dpi=150, bbox_inches='tight')
     plt.close()
@@ -234,7 +229,7 @@ def create_country_visualization(df, output_path='./analysis/country_analysis.pn
     ax4.set_ylabel('Country')
     ax4.legend(['Shervin', 'Caitlin'])
 
-    plt.suptitle('Coffee Advent 2025: Analysis by Origin Country', fontsize=16, fontweight='bold', y=1.02)
+    plt.suptitle(f'Coffee Advent {config.YEAR}: Analysis by Origin Country', fontsize=16, fontweight='bold', y=1.02)
     plt.tight_layout()
     plt.savefig(output_path, dpi=150, bbox_inches='tight')
     plt.close()
@@ -243,14 +238,14 @@ def create_country_visualization(df, output_path='./analysis/country_analysis.pn
 def create_filter_visualization(df, output_path='./analysis/filter_analysis.png'):
     """Create visualization for filter type analysis."""
 
-    df_valid = df[df['Filter type'].notna()].copy()
+    df_valid = df[df['filter_type'].notna()].copy()
 
     fig, axes = plt.subplots(1, 3, figsize=(15, 5))
 
     # 1. Ratings by Filter Type
     ax1 = axes[0]
     rating_data = df_valid.melt(
-        id_vars=['Filter type'],
+        id_vars=['filter_type'],
         value_vars=['shervin_rating', 'caitlin_rating'],
         var_name='Participant',
         value_name='Rating'
@@ -259,13 +254,13 @@ def create_filter_visualization(df, output_path='./analysis/filter_analysis.png'
         'shervin_rating': 'Shervin',
         'caitlin_rating': 'Caitlin'
     })
-    sns.boxplot(data=rating_data, x='Filter type', y='Rating', hue='Participant', ax=ax1)
+    sns.boxplot(data=rating_data, x='filter_type', y='Rating', hue='Participant', ax=ax1)
     ax1.set_title('Ratings by Filter Type', fontweight='bold')
 
     # 2. Similarity by Filter Type
     ax2 = axes[1]
     sim_data = df_valid.melt(
-        id_vars=['Filter type'],
+        id_vars=['filter_type'],
         value_vars=['shervin_vs_onyx', 'caitlin_vs_onyx'],
         var_name='Participant',
         value_name='Similarity'
@@ -274,15 +269,15 @@ def create_filter_visualization(df, output_path='./analysis/filter_analysis.png'
         'shervin_vs_onyx': 'Shervin',
         'caitlin_vs_onyx': 'Caitlin'
     })
-    sns.barplot(data=sim_data, x='Filter type', y='Similarity', hue='Participant', ax=ax2, ci='sd')
+    sns.barplot(data=sim_data, x='filter_type', y='Similarity', hue='Participant', ax=ax2, ci='sd')
     ax2.set_title('Similarity to Onyx by Filter Type', fontweight='bold')
 
     # 3. Pairwise Agreement by Filter Type
     ax3 = axes[2]
-    sns.boxplot(data=df_valid, x='Filter type', y='pairwise_agreement', ax=ax3, color='steelblue')
+    sns.boxplot(data=df_valid, x='filter_type', y='pairwise_agreement', ax=ax3, color='steelblue')
     ax3.set_title('Agreement by Filter Type', fontweight='bold')
 
-    plt.suptitle('Coffee Advent 2025: Analysis by Filter Type', fontsize=14, fontweight='bold', y=1.02)
+    plt.suptitle(f'Coffee Advent {config.YEAR}: Analysis by Filter Type', fontsize=14, fontweight='bold', y=1.02)
     plt.tight_layout()
     plt.savefig(output_path, dpi=150, bbox_inches='tight')
     plt.close()
@@ -300,7 +295,7 @@ def main():
     analyze_by_category(df, 'country', 'Country')
 
     # Analyze by filter type
-    analyze_by_category(df, 'Filter type', 'Filter Type')
+    analyze_by_category(df, 'filter_type', 'Filter Type')
 
     # Analyze by varietal group
     analyze_by_category(df, 'varietal_group', 'Varietal Group')
