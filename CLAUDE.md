@@ -118,6 +118,8 @@ Tests must never call real APIs. Use the `fake_models` and `season` fixtures in 
 
 ## Git
 
-- `origin` = `caitlinrice/CoffeeAdvent_CR` (Caitlin's fork). `upstream` = `beneckart/CoffeeAdvent` (the original).
-  Never push to upstream.
-- Work happens on the `advent-2026` branch. Commit or push only when asked.
+- `origin` = `caitlinrice/CoffeeAdvent_CR` (Caitlin's fork, **public**). `upstream` =
+  `beneckart/CoffeeAdvent` (the original). Never push to upstream; its push URL is deliberately
+  set to `DISABLED-do-not-push-to-beneckart` in every local folder.
+- `master` is the current season. Each finished season is marked with a tag (`season-2025`,
+  `season-2026`...) rather than a long-lived branch. Commit or push only when asked.
