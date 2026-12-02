@@ -230,3 +230,75 @@ def claude_judge(occ, extra_days=()):
                 .agg(lambda s: s.value_counts().index[0]).rename("grade").reset_index())
     majority["credit"] = majority.grade.map(CREDIT)
     return per_occ, majority, pd.DataFrame(usage)
+
+
+# ---------------------------------------------------------------- method D: one-shot judge
+
+ONESHOT = {"model": "claude-opus-5-5", "effort": "low"}
+ONESHOT_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["flavors"], "properties": {
+    "flavors": {"type": "array", "items": {"type": "object", "additionalProperties": False,
+                "required": ["flavor", "quote", "matches"], "properties": {
+                    "flavor": {"type": "string"},
+                    "quote": {"type": "string"},
+                    "matches": {"type": "array", "items": {"type": "object", "additionalProperties": False,
+                                "required": ["onyx_id", "grade"], "properties": {
+                                    "onyx_id": {"type": "string"},
+                                    "grade": {"type": "string", "enum": ["same", "family"]}}}}}}}}}
+
+ONESHOT_TASK = """TASK
+You get one taster's raw tasting note for a coffee and Onyx's official flavors for it.
+1. List the flavor descriptors the taster names, one entry each. Keep mouthfeel and acidity
+   descriptors (silky, juicy, tart, bright acidity). Leave out judgments of quality or balance
+   (harmonious, well balanced, interesting), bare intensity words (faint, strong) and comments
+   about brewing. Never add a flavor the note doesn't clearly contain. For an abstract phrase
+   ("tastes like mowing the lawn") give the descriptor it plainly means (grassy).
+   - flavor: the descriptor, in the taster's words where possible (e.g. "red cherry").
+   - quote: the exact words from the note it comes from, copied character for character.
+2. For each flavor, list every Onyx flavor it matches as same or family under the rubric above,
+   by id. Leave out unrelated ones. An identical texture word on both sides (juicy / juicy) is same."""
+
+
+def _oneshot_day(note, onyx_notes):
+    onyx = "\n".join(f"o{j}: {o}" for j, o in enumerate(onyx_notes))
+    text = f"TASTER'S NOTE\n{note}\n\nONYX FLAVORS\n{onyx}"
+    system = RUBRIC + "\n\n" + ONESHOT_TASK
+    key = api_cache.make_key("mq_oneshot", ONESHOT["model"], ONESHOT["effort"], system, text)
+
+    def call():
+        resp = _anthropic().beta.messages.create(
+            model=ONESHOT["model"], max_tokens=16000,
+            betas=["server-side-fallback-2026-07-01"], fallbacks="default",
+            system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+            messages=[{"role": "user", "content": text}],
+            output_config={"effort": ONESHOT["effort"], "format": {"type": "json_schema", "schema": ONESHOT_SCHEMA}})
+        if resp.stop_reason in ("refusal", "max_tokens"):
+            raise RuntimeError(f"one-shot judge stopped with {resp.stop_reason}")
+        u = resp.usage
+        return {"flavors": json.loads(next(b.text for b in resp.content if b.type == "text"))["flavors"],
+                "input_tokens": u.input_tokens + (u.cache_creation_input_tokens or 0),
+                "cached_tokens": u.cache_read_input_tokens or 0, "output_tokens": u.output_tokens}
+    return api_cache.cached("mq_oneshot", key, call)
+
+
+def oneshot_judge(days):
+    """days: [(season, day, taster, raw note, [Onyx flavors])]. One call per taster-day, straight from
+    the raw note (no extraction step). Returns (flavor rows, per-cell grades, usage)."""
+    with ThreadPoolExecutor(8) as pool:
+        results = list(pool.map(lambda d: _oneshot_day(d[3], d[4]), days))
+    flavors, cells, usage = [], [], []
+    for (season, day, taster, note, onyx), res in zip(days, results):
+        usage.append({"season": season, "day": day, "taster": taster,
+                      **{k: res[k] for k in ("input_tokens", "cached_tokens", "output_tokens")}})
+        for i, f in enumerate(res["flavors"]):
+            flavors.append({"season": season, "day": day, "taster": taster, "i": i, "flavor": f["flavor"],
+                            "quote": f["quote"], "quote_found": norm(f["quote"]) in norm(note)})
+            best = {}
+            for m in f["matches"]:
+                j = int(m["onyx_id"].lstrip("o")) if m["onyx_id"].lstrip("o").isdigit() else -1
+                if 0 <= j < len(onyx):
+                    best[j] = max(best.get(j, 0.0), CREDIT[m["grade"]])
+            for j, o in enumerate(onyx):
+                credit = 1.0 if norm(f["flavor"]) == norm(o) else best.get(j, 0.0)
+                cells.append({"season": season, "day": day, "taster": taster, "i": i, "flavor": f["flavor"],
+                              "onyx_flavor": o, "credit": credit})
+    return pd.DataFrame(flavors), pd.DataFrame(cells), pd.DataFrame(usage)

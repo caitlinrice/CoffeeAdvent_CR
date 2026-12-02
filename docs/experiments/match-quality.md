@@ -168,6 +168,7 @@ Sheet columns: `pair_id`, `taster_flavor`, `onyx_flavor`, `grade` (1 / ½ / 0, d
 | **A** | Logistic regression (or a shallow decision tree) | Learns from a few signals per pair: closeness; closeness of the main word (the last word, e.g. "tomato" in cherry tomato); shared-word overlap; same wheel group; closeness with coffee context ("a coffee that tastes like …") | ~0 after training |
 | **B** | Decision model: OpenAI Decisions API (`gpt-6-luna`) | One `choice` question per pair (same / family / unrelated, with descriptions). Returns probabilities, used as credit = P(same) + ½ P(family) | under a cent per season |
 | **C** | Claude as judge (Opus 5.5, low effort) | Structured output grading each pair, in one call per taster-day | a few cents |
+| **D** | One-shot judge (Opus 5.5, low effort) | No extraction step: one call per taster-day takes the raw note and Onyx's flavor list, lists the taster's flavors (each with an exact quote from the note) and grades each against Onyx's | a few cents |
 | *opt.* | Jev | Same question as B | unknown |
 
 **Method A carried forward: A6** (closeness, same wheel group, coffee-context closeness; decided
@@ -182,6 +183,24 @@ unclear. OpenAI already sees them for embeddings. The Strands Decider is out for
 **How methods A–C are used in scoring:** grade every pair in the taster × Onyx grid, then pick the
 best one-to-one pairing by credit, as today. Then apply the same F2 formula with the credit in
 place of closeness. A pair with zero credit never counts.
+
+**Method D (added 2026-12-02).** D replaces both extraction and matching, so its flavors don't
+line up with the answer key's pairs and it gets no pair-level metrics. It is measured at the day
+level instead (`oneshot.py`):
+
+1. Daily winners against the answer key, plus how far each taster-day score is from the key's.
+2. Known bad pairs: whether the flavor D builds from the bad phrase gets credit for that Onyx flavor.
+3. Extraction drift: D's flavor list against today's extraction, and whether every quote is
+   really in the note.
+4. *Later, with people:* about 30 taster-days where a person reads the raw note and grades each
+   Onyx flavor directly (1, ½, 0). It doesn't depend on any extraction, so it is the fair test of
+   C against D. Plus a second, uncached run of D on those days to check its grades are stable.
+
+First results (provisional, 2026-12-02): D matched the key's winner on 30 of 38 days (C: 34), got
+all 7 known-bad taster-days right, and cost about a third of C. 80% of today's extracted flavors
+appear word for word in D's list, and every quote was found in its note. Three of D's eight winner
+misses are exact ties: with only three credit levels, two tasters can tie on score and on closest
+note. Any graded method needs a tiebreak other than closeness before it is used for scoring.
 
 ## How we measure
 
@@ -259,6 +278,7 @@ method gets wrong.
 | A5 · + coffee-context closeness (full A) | | | | | | | |
 | B · OpenAI Decisions | | | | | | | |
 | C · Claude judge | | | | | | | |
+| D · One-shot judge (day-level columns only) | | | | | | | |
 | Perfect judge without half credit | | | | | | | |
 
 The A rows add one signal at a time, so the table shows what each signal buys. Results by season
@@ -280,9 +300,10 @@ Code is in `experiments/match_quality/`. Outputs go to `analysis/match_quality/`
    `analysis/match_quality/filled_<gold|overlap|queue>.csv` (or ask Claude to pull them) and run
    `python -m experiments.match_quality.review ingest`.
 6. ~~Run every method~~ Done (`evaluate.py`; Claude judge ~$8, Decisions ~$0.07).
-7. Re-run `python -m experiments.match_quality.evaluate` after step 5. It writes
+7. ~~Run method D~~ Done (`oneshot.py`, about $1). Steps 1–3 above; the 30-day human tab is still to build.
+8. Re-run `python -m experiments.match_quality.evaluate` after step 5. It writes
    `analysis/match_quality/report.md`; it says PROVISIONAL until every gold pair has a human grade.
-   Then copy the final report to `docs/experiments/match-quality-report.md` and decide.
+   Re-run `oneshot.py` too. Then copy the final report to `docs/experiments/match-quality-report.md` and decide.
 
 ## Risks
 
