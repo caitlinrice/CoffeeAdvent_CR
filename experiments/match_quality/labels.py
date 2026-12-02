@@ -26,7 +26,7 @@ from experiments.match_quality.rubric import RUBRIC
 
 CLAUDE = {"model": "claude-opus-5-5", "effort": "high"}
 OPENAI = {"model": "gpt-6.2-astra", "effort": "high"}
-PRICES = {"claude-opus-5-5": (4.0, 20.0, 0.20), "gpt-6.2-astra": (8.0, 40.0, 0.80)}  # $/1M in, out, cached in
+PRICES = {"claude-opus-5-5": (4.0, 20.0, 0.20), "gpt-6.2-astra": (8.0, 40.0, 0.40)}  # $/1M in, out, cached in
 BATCH = 30
 
 GOLD_STRATA = [  # (low, high, n): closeness bands, both seasons mixed

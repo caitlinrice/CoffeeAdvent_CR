@@ -299,7 +299,7 @@ Code is in `experiments/match_quality/`. Outputs go to `analysis/match_quality/`
    instructions and three tabs. When grades are in, export each tab to
    `analysis/match_quality/filled_<gold|overlap|queue>.csv` (or ask Claude to pull them) and run
    `python -m experiments.match_quality.review ingest`.
-6. ~~Run every method~~ Done (`evaluate.py`; Claude judge ~$8, Decisions ~$0.07).
+6. ~~Run every method~~ Done (`evaluate.py`; Claude judge ~$3, Decisions ~$0.07).
 7. ~~Run method D~~ Done (`oneshot.py`, about $1). Steps 1–3 above; the 30-day human tab is still to build.
 8. Re-run `python -m experiments.match_quality.evaluate` after step 5. It writes
    `analysis/match_quality/report.md`; it says PROVISIONAL until every gold pair has a human grade.

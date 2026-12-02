@@ -162,8 +162,8 @@ is for.
 
 ## What it cost
 
-About $24 in total: $15.50 for the two labeling models, about $8 for the Claude judge across 38
-days, $0.40 to re-extract the 2024 notes, and $0.07 for every decision-model call. Every API call
+About $19 in total: $15.50 for the two labeling models, $3 for the Claude judge across 38 days,
+$0.50 to re-extract the 2024 notes, and $0.07 for all of the decision model's calls together. Every API call
 is cached, so re-running the analysis once the human grades are in costs nothing.
 
 ## What we learned
