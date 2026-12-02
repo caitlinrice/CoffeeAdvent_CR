@@ -14,6 +14,7 @@ config.TASTER_TAB_GIDS. Anyone with the link can read the sheet, so keep it out 
 import io
 import os
 import re
+from pathlib import Path
 
 import pandas as pd
 import requests
@@ -91,19 +92,39 @@ def refresh(base=None, main_source=None, tab_sources=None):
     return {"main": config.DATA_CSV, "tabs": paths}
 
 
-def read_tab(path):
+def _note_label(header, taster):
+    """'Shervin Notes Smell' -> 'Smell', 'Shervins Notes Taste' -> 'Taste', 'Ash Notes' -> ''."""
+    name = taster.lower()
+    words = [w for w in str(header).split()
+             if "note" not in w.lower() and not w.lower().strip("'’").rstrip("s").startswith(name)
+             and w.lower().strip("'’") not in (name, name + "s")]
+    return " ".join(words).strip()
+
+
+def read_tab(path, taster=None):
     """A taster tab snapshot as DataFrame(day, notes, rating), rows with a numeric day only.
-    Columns are found by header: 'Day', the first header containing 'note', and 'rating'."""
+    Columns are found by header: 'Day', every header containing 'note', and the first containing
+    'rating'. Several notes columns (e.g. Shervin's "Notes Smell" / "Notes Taste") are combined as
+    "Smell: ... Taste: ...", the format he used in 2025."""
+    taster = taster or Path(path).stem
     df = pd.read_csv(path, dtype=str, keep_default_na=False)
     cols = {c: str(c).strip().lower() for c in df.columns}
     day = next((c for c, l in cols.items() if l == "day"), None)
-    notes = next((c for c, l in cols.items() if "note" in l), None)
+    note_cols = [c for c, l in cols.items() if "note" in l]
     rating = next((c for c, l in cols.items() if "rating" in l), None)
-    if day is None or notes is None:
+    if day is None or not note_cols:
         return pd.DataFrame(columns=["day", "notes", "rating"])
+
+    def combine(row):
+        parts = [(_note_label(c, taster), str(row[c]).strip()) for c in note_cols]
+        parts = [(label, text) for label, text in parts if text]
+        if len(note_cols) == 1 or len(parts) <= 1 and not (parts and parts[0][0]):
+            return parts[0][1] if parts else ""
+        return " ".join(f"{label}: {text}" if label else text for label, text in parts)
+
     out = pd.DataFrame({
         "day": pd.to_numeric(df[day], errors="coerce"),
-        "notes": df[notes].astype(str).str.strip(),
+        "notes": df.apply(combine, axis=1) if len(df) else pd.Series(dtype=str),
         "rating": pd.to_numeric(df[rating], errors="coerce") if rating else None,
     })
     return out[out["day"].notna()].assign(day=lambda d: d["day"].astype(int))
@@ -114,7 +135,7 @@ def tab_snapshots():
     folder = config.SHEET_TABS_DIR
     if not folder.exists():
         return {}
-    return {p.stem.capitalize(): read_tab(p) for p in sorted(folder.glob("*.csv"))}
+    return {p.stem.capitalize(): read_tab(p, p.stem) for p in sorted(folder.glob("*.csv"))}
 
 
 def missing_tabs():

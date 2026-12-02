@@ -43,6 +43,24 @@ def test_tabs_overlay_main_sheet(season):
     assert get_participant_ratings()[1]["Caitlin"] == 6.5
 
 
+def test_split_smell_and_taste_columns(season):
+    import csv
+    config.SHEET_TABS_DIR.mkdir(parents=True, exist_ok=True)
+    with open(config.SHEET_TABS_DIR / "shervin.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["Day", "Shervin Notes Smell", "Shervins Notes Taste", "Shervin Rating", "Region", "Process"])
+        w.writerow([1, "Red cherry, cloves", "Black cherry, dried date", "7.5", "Colombia", "Natural"])
+        w.writerow([2, "", "Lime zest", "6", "", ""])
+        w.writerow([3, "", "", "", "", ""])
+    tab = season_sheet.read_tab(config.SHEET_TABS_DIR / "shervin.csv", "shervin").set_index("day")
+    assert tab.loc[1, "notes"] == "Smell: Red cherry, cloves Taste: Black cherry, dried date"
+    assert tab.loc[2, "notes"] == "Taste: Lime zest"
+    assert tab.loc[3, "notes"] == ""
+    assert tab.loc[1, "rating"] == 7.5
+    db = load_notes_from_csv()
+    assert db[1]["Shervin"].startswith("Smell: Red cherry") and 3 not in [d for d in db if db[d]]
+
+
 def test_waits_for_everyone_by_default(season, fake_models, monkeypatch, capsys):
     write_main_sheet(config.DATA_CSV, DAY1_MAIN)
     write_tabs({k: DAY1_NOTES[k] for k in ("Shervin", "Caitlin")})
