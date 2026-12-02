@@ -42,8 +42,8 @@ Put each person's message into **their own tab**.
 ## Score a day
 1. Run `.venv/bin/python score_day.py <day>`. It downloads the sheet and scores the day once all
    five tasters and an official source are in, then rebuilds `analysis/season_2026/results.html`,
-   `leaderboard.md`, and the Signal outputs `share/day_NN.png` (an image) and `share/day_NN.txt`
-   (text to paste). Re-running is free, since everything is cached.
+   `leaderboard.md`, and the Signal outputs `share/day_NN.png` (the day's result and standings),
+   `share/day_NN_season.png` (rarest notes and recent ratings) and `share/day_NN.txt` (text to paste). Re-running is free, since everything is cached.
 2. If it notes a taster has "no sheet tab registered", do "Register new taster tabs" first.
 3. If it says "waiting for ...", tell her who's missing. If someone isn't going to post, offer
    `score_day.py <day> --now`, which scores with whoever's in (needs 2+ tasters and Onyx's notes).
@@ -56,7 +56,7 @@ Put each person's message into **their own tab**.
    - anyone who was missing
    - any match or extraction that looks off
 
-   The detail is in `analysis/season_2026/days/day_NN.json`. Send her the PNG (it's what reads
+   The detail is in `analysis/season_2026/days/day_NN.json`. Send her both PNGs (images read
    best in Signal) and show the `share/day_NN.txt` text ready to paste. Offer `results.html` too.
 5. Onyx's site returns HTTP 429 to scripts. To look a coffee up, read the page in her browser,
    and only when she asks for that day.

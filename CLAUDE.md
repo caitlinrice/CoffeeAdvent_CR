@@ -94,7 +94,8 @@ and `docs/ROADMAP.md` for planned work.
 - **Daily path:** Google Sheet → `season_sheet.py` (Main Sheet to `data/onyx_advent_<YEAR>.csv`, taster
   tabs to `data/sheet_tabs_<YEAR>/`) → `load_csv_notes.py` → `score_day.py` → `pipeline.py` (`score_entries`: extract, embed, match,
   winners, rarest, every note's rarity) → `analysis/season_<YEAR>/days/day_NN.json` →
-  `season_report.py` (`results.html`, `leaderboard.md`, and for Signal `share/day_NN.png` and
+  `season_report.py` (`results.html`, `leaderboard.md`, and for Signal `share/day_NN.png` (today
+  plus standings), `share/day_NN_season.png` (rarity plus the last 7 days of ratings) and
   `share/day_NN.txt`).
 - **The report is read on phones in a Signal thread.**
   - Anything important must be visible text, never hover-only.

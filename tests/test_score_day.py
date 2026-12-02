@@ -117,6 +117,10 @@ def test_report_layout_and_signal_summary(season, fake_models, monkeypatch):
     assert text.startswith("☕ Coffee Advent day 1: Kenya Gakuyu-Ini AA")
     assert "🏆 Caitlin 1.00" in text and "Standings: Caitlin 1" in text
     assert "**" not in text                                  # plain text for Signal, no markdown
+    assert "Rare-note awards:" in text
+    season_card = (config.SEASON_DIR / "share" / "day_01_season_card.html").read_text()
+    assert "<h2>Rarest notes</h2>" in season_card and "<h2>Ratings</h2>" in season_card
+    assert "Standings" not in season_card                    # standings live on the first image
     assert not (config.SEASON_DIR / "share" / "day_01.png").exists()   # Chrome is off in tests
 
 

@@ -9,8 +9,9 @@ Works for any number of tasters (config.SCORED_PARTICIPANTS); a day may be missi
 everything important is visible text (hover tooltips are extras only). It only ever contains
 scored days, so nothing un-tasted is spoiled.
 
-For sharing in Signal it also writes share/day_NN.txt (plain-text summary to paste) and
-share/day_NN.png (a phone-sized image of the day's result and standings, via headless Chrome).
+For sharing in Signal it also writes share/day_NN.txt (plain-text summary to paste),
+share/day_NN.png (phone-sized image: the day's result and standings) and share/day_NN_season.png
+(the season's rarity results and the last week of ratings), both via headless Chrome.
 """
 import html
 import json
@@ -348,7 +349,8 @@ def rarity_section(days):
     return "".join(p)
 
 
-def ratings_section(days):
+def ratings_section(days, recent=None):
+    """Ratings table, newest day first. `recent` limits it to the last N days (for the share image)."""
     ts = tasters()
     if not any(v is not None for d in days for v in d["ratings"].values()):
         return ""
@@ -361,7 +363,8 @@ def ratings_section(days):
 
     head = "<tr><th>Day</th>" + "".join(f"<th class='rt'>{_swatch(i)}{_e(t)}</th>" for i, t in enumerate(ts)) + "<th class='rt'>Avg</th></tr>"
     body = []
-    for d in reversed(days):
+    shown = list(reversed(days))[:recent] if recent else list(reversed(days))
+    for d in shown:
         vals = [d["ratings"].get(t) for t in ts]
         avg = mean(vals)
         bean = _e(d["coffee"].get("bean", ""))
@@ -381,7 +384,8 @@ def ratings_section(days):
         extra = ("<ul class='facts'><li><span class='label'>Group favorites</span> " + "; ".join(
             f"day {d['day']} {_e(d['coffee'].get('bean', ''))} ({a:.1f})" for a, d in fav) + "</li>"
             f"<li><span class='label'>Most divisive</span> day {spread[1]['day']} — {_e(hi[0])} {hi[1]:g} vs {_e(lo[0])} {lo[1]:g}</li></ul>")
-    return (f"<h2>Ratings</h2><p class='muted'>Out of 10, darker = liked it more.</p>{extra}"
+    scope = f" Last {len(shown)} of {len(days)} days; averages cover all of them." if len(shown) < len(days) else ""
+    return (f"<h2>Ratings</h2><p class='muted'>Out of 10, darker = liked it more.{scope}</p>{extra}"
             f"<div class='scroll'><table class='ratings'>{head}{''.join(body)}{foot}</table></div>")
 
 
@@ -568,6 +572,12 @@ def share_text(days):
         lines.append(f"(No notes from {', '.join(d['missing'])})")
     wins, _ = record(days, src)
     lines += ["", "Standings: " + ", ".join(f"{t} {n}" for t, n in ranked(wins))]
+    awards = {}
+    for day in days:
+        if day["rarest"]:
+            awards[day["rarest"][0]["taster"]] = awards.get(day["rarest"][0]["taster"], 0) + 1
+    if awards:
+        lines.append("Rare-note awards: " + ", ".join(f"{t} {n}" for t, n in sorted(awards.items(), key=lambda kv: -kv[1])))
     return "\n".join(lines) + "\n"
 
 
@@ -578,6 +588,15 @@ def share_card_html(days):
             f"<h2>Standings after day {d['day']}</h2>{standings_table(days, src)}")
     return _page(f"Coffee Advent day {d['day']}", body, theme="light", script=False).replace(
         "max-width:760px", "max-width:none")
+
+
+def share_season_html(days):
+    """Second share image: the season's rarity results and the ratings table (last 7 days)."""
+    d = days[-1]
+    body = (f"<h1>☕ Coffee Advent {config.YEAR}</h1><p class='lede'>Season so far, after day {d['day']}</p>"
+            f"{rarity_section(days)}{ratings_section(days, recent=7)}")
+    return _page(f"Coffee Advent season after day {d['day']}", body, theme="light", script=False).replace(
+        "max-width:760px", "max-width:none").replace("minmax(240px, 1fr)", "minmax(200px, 1fr)")
 
 
 def chrome_path():
@@ -628,12 +647,14 @@ def rebuild():
         card = share / f"day_{n:02d}_card.html"
         card.write_text(share_card_html(days))
         out.append(txt)
-        png = share / f"day_{n:02d}.png"
-        try:
-            if render_png(card, png):
-                out.append(png)
-        except Exception as e:  # the image is a nice-to-have; never block the report on it
-            print(f"Couldn't render the share image ({e}); the text summary is still in {txt}")
+        season_card = share / f"day_{n:02d}_season_card.html"
+        season_card.write_text(share_season_html(days))
+        for html_file, png in ((card, share / f"day_{n:02d}.png"), (season_card, share / f"day_{n:02d}_season.png")):
+            try:
+                if render_png(html_file, png):
+                    out.append(png)
+            except Exception as e:  # the images are a nice-to-have; never block the report on them
+                print(f"Couldn't render {png.name} ({e}); the text summary is still in {txt}")
     return out
 
 

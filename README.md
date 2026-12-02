@@ -48,8 +48,10 @@ can't see that person's notes, and `score_day.py` says so.
    A day is scored once all five tasters and Onyx's notes are in. Until then it just lists who's
    missing. With `--now` it scores whoever's in, and running it again after late notes re-scores
    the day. Results go to `analysis/season_2026/`:
-   - **For the Signal thread:** `share/day_NN.png` is a phone-sized image of the day's result and
-     the standings, and `share/day_NN.txt` is a plain-text version to paste
+   - **For the Signal thread:** two phone-sized images and a text version.
+     - `share/day_NN.png`: the day's result and the standings
+     - `share/day_NN_season.png`: rarest notes and the last week of ratings
+     - `share/day_NN.txt`: plain text to paste
    - `results.html`: the full page, built to read on a phone. It has today's ranked results with
      what matched, standings, the race (from day 2), rarest notes, a ratings table, most in sync
      and taste twins, earlier days, and how scoring works
