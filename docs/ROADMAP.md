@@ -12,6 +12,11 @@ Written 2026-11-18, which leaves about two weeks before day 1. Effort estimates 
 
 ## During the season (ideas)
 
+- **Better flavor matching.** Matching by embedding closeness counts some pairs that only share a
+  word (cherry tomato → cherry). An experiment comparing a decision model, a Claude judge and a
+  logistic regression against human-checked labels is designed in
+  [experiments/match-quality.md](experiments/match-quality.md).
+
 - **Share results with the group.** `results.html` is a single file. Send it, or publish it as a
   private Claude artifact that updates each day.
 - **Score the region and process guesses.** The taster tabs have guess columns, such as

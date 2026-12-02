@@ -1,0 +1,47 @@
+{
+  "source": "Counter Culture Coffee Taster's Flavor Wheel, https://counterculturecoffee.com/cdn/shop/files/flavor-wheel_1280x.png",
+  "note": "Groupings used by the match-quality rubric (docs/experiments/match-quality.md). Counter Culture is the primary wheel. Two different terms in the same innermost group are 'family'. Fruit is the only Counter Culture group with subgroups.",
+  "groups": {
+    "Floral": ["Hibiscus", "Rose/Rosewater", "Lavender", "Magnolia", "Honeysuckle", "Jasmine", "Orange Blossom", "Lemongrass"],
+    "Fruit": {
+      "Citrus": ["Lemon", "Lime", "Grapefruit", "Clementine", "Orange", "Blood Orange"],
+      "Apple/Pear": ["Green Apple", "Red Apple", "Asian Pear"],
+      "Melon": ["Watermelon", "Honeydew", "Cantaloupe"],
+      "Grape": ["White Grape", "Green Grape", "Red Grape", "Concord Grape"],
+      "Tropical Fruit": ["Lychee", "Star Fruit", "Tamarind", "Passion Fruit", "Pineapple", "Mango", "Papaya", "Kiwi", "Banana", "Coconut"],
+      "Stone Fruit": ["Peach", "Nectarine", "Apricot", "Plum", "Cherry", "Black Cherry"],
+      "Berry": ["Raspberry", "Strawberry", "Blueberry", "Blackberry", "Currant"],
+      "Dried Fruit": ["Golden Raisin", "Raisin", "Dried Fig", "Dried Date", "Prune"]
+    },
+    "Chocolate": ["Baker's Chocolate", "Dark Chocolate", "Bittersweet Chocolate", "Milk Chocolate", "White Chocolate"],
+    "Sweet & Sugary": ["Vanilla", "Marzipan", "Nougat", "Honey", "Butter", "Cream", "Marshmallow", "Cane Sugar", "Simple Syrup", "Brown Sugar", "Caramel", "Maple Syrup", "Molasses", "Cola"],
+    "Nut": ["Almond", "Hazelnut", "Pecan", "Cashew", "Peanut", "Walnut"],
+    "Grain & Cereal": ["Fresh Bread", "Malt", "Barley", "Wheat", "Rye", "Graham Cracker", "Toasted Oats", "Pastry", "Popcorn"],
+    "Roast": ["Carbon", "Smoky", "Burnt Sugar", "Toast"],
+    "Spice": ["Clove", "Licorice/Anise", "Cumin", "Nutmeg", "Ginger", "Coriander", "Cinnamon", "White Pepper", "Black Pepper"],
+    "Savory": ["Sundried Tomato", "Soy Sauce", "Meat-like", "Leathery"],
+    "Vegetal, Earthy, Herb": ["Soil", "Wood", "Cedar", "Tobacco", "Straw", "Leafy Greens", "Olive", "Green Pepper", "Squash", "Mushroom", "Carrot", "Tomato", "Sweet Pea", "Rhubarb", "Grassy", "Dill", "Sage", "Mint", "Green Tea", "Black Tea", "Hops", "Bergamot Oil"]
+  },
+  "sca_additions": {
+    "source": "SCA/WCR Coffee Taster's Flavor Wheel (2016), interactive version at https://notbadcoffee.com/flavor-wheel-en/",
+    "note": "Only for terms the Counter Culture wheel lacks. Where both wheels have a term, Counter Culture's group wins (e.g. Black Tea stays in Vegetal, Earthy, Herb).",
+    "new_groups": {
+      "Sour": ["Sour", "Tart", "Acidic", "Bright Acidity", "Sour Aromatics", "Acetic Acid", "Butyric Acid", "Isovaleric Acid", "Citric Acid", "Malic Acid"],
+      "Alcohol/Fermented": ["Winey", "Whiskey", "Fermented", "Overripe"],
+      "Papery/Musty": ["Stale", "Cardboard", "Papery", "Moldy/Damp", "Musty/Dusty", "Musty/Earthy", "Animalic", "Phenolic"],
+      "Chemical": ["Bitter", "Salty", "Medicinal", "Petroleum", "Skunky", "Rubber"]
+    },
+    "into_counter_culture_groups": {
+      "Vegetal, Earthy, Herb": ["Olive Oil", "Raw", "Under-ripe", "Peapod", "Fresh", "Dark Green", "Vegetative", "Hay-like", "Herb-like", "Beany"],
+      "Spice": ["Pungent", "Pepper", "Brown Spice"],
+      "Roast": ["Burnt", "Acrid", "Ashy", "Brown Roast"],
+      "Sweet & Sugary": ["Caramelized", "Vanillin", "Overall Sweet", "Sweet Aromatics"],
+      "Savory": ["Meaty/Brothy"]
+    }
+  },
+  "tart_fruits": {
+    "note": "A Sour-group word that isn't matched by another Sour word gets half credit against these. Reviewers may add others that are clearly tart.",
+    "groups": ["Citrus"],
+    "terms": ["Green Apple", "Currant", "Cranberry", "Sour Cherry", "Tart Cherry", "Tamarind", "Passion Fruit", "Kiwi", "Pomegranate", "Rhubarb"]
+  }
+}
