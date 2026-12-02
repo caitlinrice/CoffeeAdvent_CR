@@ -94,6 +94,9 @@ Turn this into a shared tool other people can use, filed 2026-11-18. Nothing her
     commentary as flavors.
   - The prompt now skips quality judgments, bare intensity words and brewing comments.
   - The rule is now `soft_f1` (0–1). Ties go to the single closest note.
+  - Changed on 2026-12-01, after day 1: the rule became `soft_f2`, so catching Onyx's notes counts
+    about twice as much as avoiding extra ones. Instagram was dropped as a source. Re-scoring 2025
+    under F2 changed 2 of 21 daily winners, both from a short-list answer to the stronger matcher.
   - 2025 under the new setup: Caitlin wins Onyx 12–9, same tally as the original. Only days 4 and
     13 swap, both decided by the tiebreak.
   - Finding: more descriptors meant slightly *lower* scores under every rule, so the old rule's

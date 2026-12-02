@@ -31,15 +31,20 @@ and `docs/ROADMAP.md` for planned work.
   `claude-*` id to Anthropic, with structured output and `config.EXTRACTION_EFFORT`. Other ids go
   to OpenAI. Opus/Sonnet calls enable the server-side refusal fallback, and the serving model is
   recorded per extraction (`served_by`). Embeddings are always OpenAI `text-embedding-3-large`.
-- `scoring.py` holds the scoring rules as pure functions (`current`, `mean_iou`, `soft_f1`).
+- `scoring.py` holds the scoring rules as pure functions (`current`, `mean_iou`, `soft_f1`, `soft_f2`).
   `compare_models.py` re-runs a past season across models and rules and writes a report to
   `analysis/model_comparison_<year>/`. `app.py` and `save_scores_to_csv.py` score through
   `scoring.py` with `config.SCORING_RULE`, and `process_tasting_notes` returns
   `(scores_to_official, pairwise_scores, winners)`.
-- **Locked for the 2026 season (decided 2026-11-18):** Opus 5.5 extraction at low effort, the
-  current extraction prompt, the `soft_f1` rule (0-1), the 0.5 threshold, and the closest-note
-  tiebreak. Any change to these changes every score. Don't change them mid-season without asking,
-  and call out explicitly any change that would.
+- **Locked for the 2026 season:** Opus 5.5 extraction at low effort, the current extraction
+  prompt, the 0.5 threshold, the closest-note tiebreak, Onyx as the only official source, and the
+  `soft_f2` rule (0-1) vs Onyx (`config.SCORING_RULE`). Agreement between two tasters uses
+  `soft_f1` (`config.AGREEMENT_RULE`), because F2 isn't symmetric.
+  - These were decided 2026-11-18. The rule moved from `soft_f1` to `soft_f2` and Instagram was
+    dropped on 2026-12-01, after day 1, when Caitlin felt one-note answers were favored too much.
+    Re-scoring 2025 changed 2 of 21 daily winners.
+  - Any change to these changes every score. Don't change them mid-season without asking, and
+    call out explicitly any change that would.
 - **Data format.** `data/onyx_advent_<YEAR>.csv` is wide: one row per day, with `<name>_notes` and
   `<name>_rating` columns. The 2025 sheet has duplicate `Day`/`day` columns, Median/Mean footer rows,
   `Filter type`, and `grind_size_µm`. `load_csv_notes._read_season_csv` / `load_season_sheet` normalize

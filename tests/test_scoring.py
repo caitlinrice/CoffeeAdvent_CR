@@ -40,7 +40,18 @@ def test_current_rule_matches_legacy_formula():
     assert scoring.score(s, "current") == pytest.approx(expected)
 
 
-@pytest.mark.parametrize("rule", ["mean_iou", "soft_f1"])
+def test_soft_f2_weights_coverage_over_precision():
+    # Onyx has 4 notes. One exact hit with nothing extra vs two exact hits plus six misses.
+    ref = ["apple", "butterscotch", "cherry", "vanilla"]
+    one = sim(["apple"], ref)
+    two_padded = sim(["apple", "cherry", "nutty", "spices", "watermelon", "pineapple", "citrus", "acid"], ref)
+    assert scoring.score(one, "soft_f1") > scoring.score(two_padded, "soft_f1")
+    assert scoring.score(two_padded, "soft_f2") > scoring.score(one, "soft_f2")
+    assert scoring.score(sim(ref, ref), "soft_f2") == pytest.approx(1.0)
+    assert scoring.score(two_padded, "soft_f2") == pytest.approx(5 * 2 / (4 * 4 + 8))
+
+
+@pytest.mark.parametrize("rule", ["mean_iou", "soft_f1", "soft_f2"])
 def test_bounded_rules_stay_in_unit_interval(rule):
     rng = np.random.default_rng(0)
     for _ in range(200):

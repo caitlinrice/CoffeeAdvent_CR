@@ -19,6 +19,7 @@ import config
 SERIES = [("#2a78d6", "#3987e5"), ("#eb6834", "#d95926"), ("#1baf7a", "#199e70"),
           ("#eda100", "#c98500"), ("#e87ba4", "#d55181"), ("#008300", "#008300"),
           ("#6250d6", "#9085e9"), ("#e34948", "#e66767")]
+RULE_LABELS = {"soft_f1": "soft F1", "soft_f2": "coverage-weighted F2", "current": "2025 rule"}
 # Sequential blue ramp (steps 100..700) for the score heatmap; reversed on dark surfaces so low
 # scores recede toward the background.
 RAMP = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"]
@@ -273,8 +274,8 @@ def taste_twins(days):
     top = max(m for _, m, _ in pairs) or 1
     rows = "".join(f"<tr><td>{html.escape(p)}</td><td class='bar'><span style='width:{100 * m / top:.0f}%'></span></td>"
                    f"<td class='num'>{m:.2f}</td><td class='num muted'>{n}</td></tr>" for p, m, n in pairs)
-    return ("<h2>Taste twins</h2><p class='muted'>Average agreement between each pair's notes (same scoring, "
-            "0–1), most in sync first.</p><div class='chartcard'><table class='twins'><tr><th>Pair</th><th></th>"
+    return ("<h2>Taste twins</h2><p class='muted'>Average agreement between each pair's notes (soft F1, which treats "
+            "both people the same, 0–1), most in sync first.</p><div class='chartcard'><table class='twins'><tr><th>Pair</th><th></th>"
             f"<th>Agreement</th><th>Days</th></tr>{rows}</table></div>")
 
 
@@ -453,7 +454,7 @@ def build_html(days):
         p.append("</div>")
         main = srcs[0]
         p.append(f"<h2>Who got closest to {html.escape(main)}, day by day</h2>"
-                 f"<div class='chartcard'><h3>Score vs {html.escape(main)} (soft F1, out of 1)</h3>{chart_score_heatmap(days, main, n_days)}</div>")
+                 f"<div class='chartcard'><h3>Score vs {html.escape(main)} ({RULE_LABELS.get(s0['rule'], s0['rule'])}, out of 1)</h3>{chart_score_heatmap(days, main, n_days)}</div>")
         p.append(f"<h2>The race</h2>{legend}")
         for s in srcs:
             p.append(f"<div class='chartcard'><h3>Cumulative days won vs {html.escape(s)}</h3>{chart_cumulative_wins(days, s, n_days)}</div>")

@@ -58,8 +58,8 @@ def display_matching(notes1, notes2, row_ind, col_ind, sim_matrix, rarity1, rari
         print("\nAll notes from the second participant were matched.")
 
 
-def _compare(a, b, label, verbose):
-    """Score descriptor set a against b with config.SCORING_RULE. Returns (score, closest_note)."""
+def _compare(a, b, label, verbose, rule=None):
+    """Score descriptor set a against b (default config.SCORING_RULE). Returns (score, closest_note)."""
     if not a["notes"] or not b["notes"]:
         return 0.0, 0.0
     sim = scoring.similarity_matrix(a["emb"], b["emb"])
@@ -68,7 +68,7 @@ def _compare(a, b, label, verbose):
         print(f"\nMatches between {label}:")
         display_matching(a["notes"], b["notes"], rows, cols, sim, a["rarity"], b["rarity"],
                          a["wheel"], b["wheel"], similarity_threshold=config.SIMILARITY_THRESHOLD)
-    return scoring.score(sim, config.SCORING_RULE), scoring.closest_note(sim)
+    return scoring.score(sim, rule or config.SCORING_RULE), scoring.closest_note(sim)
 
 
 def process_tasting_notes(participants_messages, official_messages_dict, verbose=True):
@@ -81,7 +81,7 @@ def process_tasting_notes(participants_messages, official_messages_dict, verbose
         verbose: print note-by-note matching and the rarest notes
 
     Returns:
-        scores_to_official: {source: {participant: score}}  (config.SCORING_RULE, 0-1 for soft_f1)
+        scores_to_official: {source: {participant: score}}  (config.SCORING_RULE, 0-1)
         pairwise_scores:    {(p1, p2): agreement score}
         winners:            {source: participant name, or 'tie'}; ties broken by closest single note
     """
@@ -110,7 +110,7 @@ def process_tasting_notes(participants_messages, official_messages_dict, verbose
     for i in range(len(names)):
         for j in range(i + 1, len(names)):
             pairwise_scores[(names[i], names[j])] = _compare(
-                people[names[i]], people[names[j]], f"{names[i]} and {names[j]}", verbose)[0]
+                people[names[i]], people[names[j]], f"{names[i]} and {names[j]}", verbose, rule=config.AGREEMENT_RULE)[0]
 
     if verbose:
         all_notes = sorted(

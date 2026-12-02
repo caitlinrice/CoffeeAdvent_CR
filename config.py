@@ -48,16 +48,19 @@ SCORED_PARTICIPANTS = PARTICIPANTS
 MIN_TASTERS_TO_SCORE = 2
 
 # Reference ("answer key") sources. Key = name used in results, value = CSV column.
+# 2026 scores against Onyx only (decided 2026-12-01). The sheet's instagram_notes column is
+# ignored; add "Instagram": "instagram_notes" back here to score against it too.
 OFFICIAL_SOURCES = {
     "Onyx": "onyx_notes",
-    "Instagram": "instagram_notes",
 }
 
 # Model and scoring settings, locked for the 2026 season on 2026-11-18 after rescoring 2025
 # (see analysis/model_comparison_2025/report.html). Changing any of these changes every score,
-# so don't change them mid-season.
+# so don't change them mid-season. The rule moved from soft_f1 to soft_f2 on 2026-12-01 (day 1,
+# before any other day was scored), so that catching Onyx's notes counts more than a short list.
 EXTRACTION_MODEL = "claude-opus-5-5"   # 2024-25 used gpt-4o(-mini); claude-* ids go to Anthropic
 EXTRACTION_EFFORT = "low"   # Claude models only (thinking depth); ignored for OpenAI models
 EMBEDDING_MODEL = "text-embedding-3-large"
 SIMILARITY_THRESHOLD = 0.5
-SCORING_RULE = "soft_f1"   # see scoring.py; ties broken by the single closest note
+SCORING_RULE = "soft_f2"   # vs official notes; see scoring.py; ties broken by the single closest note
+AGREEMENT_RULE = "soft_f1"  # between two tasters; symmetric, so "A & B" == "B & A"

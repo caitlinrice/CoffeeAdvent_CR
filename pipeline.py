@@ -18,12 +18,12 @@ def prepare(messages):
     return prepared
 
 
-def compare(a, b):
-    """Score prepared descriptor set a against b with config.SCORING_RULE."""
+def compare(a, b, rule=None):
+    """Score prepared descriptor set a against b (default rule: config.SCORING_RULE)."""
     if not a["notes"] or not b["notes"]:
         return {"score": 0.0, "closest_note": 0.0, "pairs": []}
     sim = scoring.similarity_matrix(a["emb"], b["emb"])
-    return {"score": scoring.score(sim, config.SCORING_RULE),
+    return {"score": scoring.score(sim, rule or config.SCORING_RULE),
             "closest_note": scoring.closest_note(sim),
             "pairs": [{"mine": n1, "theirs": n2, "similarity": round(s, 4), "counted": c}
                       for n1, n2, s, c in scoring.explain(a["notes"], b["notes"], sim)]}
@@ -51,7 +51,7 @@ def score_entries(people_messages, official_messages, top_rarest=3):
     agreement = {}
     for i in range(len(names)):
         for j in range(i + 1, len(names)):
-            c = compare(people[names[i]], people[names[j]])
+            c = compare(people[names[i]], people[names[j]], rule=config.AGREEMENT_RULE)
             agreement[f"{names[i]} & {names[j]}"] = {"score": c["score"], "pairs": c["pairs"]}
 
     rarest = sorted(

@@ -14,6 +14,9 @@ mean_iou  Same idea, normalised: mean similarity of the matched pairs x plain Io
 soft_f1   Precision = (sum of similarities of counted matches) / your descriptor count;
           recall = same / reference descriptor count; score = their harmonic mean. Bounded 0-1.
           Padding your list lowers precision; missing their notes lowers recall.
+          Equivalent to 2 * S / (your count + their count), S = summed similarity of counted matches.
+soft_f2   Same, but recall (catching their notes) counts about twice as much as precision:
+          5 * S / (4 * their count + your count). Padding still costs, just less.
 
 Ties (e.g. neither person has any match above the threshold, so both score 0) are broken by
 `closest_note`: the single highest similarity between any of your descriptors and any of theirs.
@@ -23,7 +26,7 @@ from scipy.optimize import linear_sum_assignment
 
 import config
 
-RULES = ("current", "mean_iou", "soft_f1")
+RULES = ("current", "mean_iou", "soft_f1", "soft_f2")
 
 
 def similarity_matrix(emb1, emb2):
@@ -55,12 +58,13 @@ def score(sim, rule, threshold=None):
         return float(matched.sum() * iou)
     if rule == "mean_iou":
         return float(matched.mean() * (k / (n1 + n2 - k))) if k else 0.0
-    if rule == "soft_f1":
+    if rule in ("soft_f1", "soft_f2"):
         if not k:
             return 0.0
+        beta = 1.0 if rule == "soft_f1" else 2.0
         precision = counted.sum() / n1
         recall = counted.sum() / n2
-        return float(2 * precision * recall / (precision + recall))
+        return float((1 + beta ** 2) * precision * recall / (beta ** 2 * precision + recall))
     raise ValueError(f"unknown rule {rule!r}; choose from {RULES}")
 
 

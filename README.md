@@ -1,7 +1,8 @@
 # Coffee Advent 2026
 
 Every December we taste the Onyx Coffee advent calendar, write tasting notes and a rating, and
-score whose notes came closest to the official notes from Onyx (and from Onyx's Instagram).
+score whose notes came closest to Onyx's official notes. (2025 also scored against Onyx's
+Instagram posts; 2026 is Onyx only, set in `config.OFFICIAL_SOURCES`.)
 2026 tasters: Shervin, Caitlin, Ash, Kelly, and Ben.
 This repo does that scoring with an LLM plus embeddings.
 
@@ -35,7 +36,7 @@ Anyone with that link can read the sheet, so keep it in `.env` and unpublish it 
 `config.TASTER_TAB_GIDS`, or ask Claude to "register the new tabs". Until then the scorer
 can't see that person's notes, and `score_day.py` says so.
 
-1. **Notes go into each person's tab**, one row per day. Onyx's notes (and Instagram's) and the
+1. **Notes go into each person's tab**, one row per day. Onyx's notes and the
    coffee details go in that day's row on the Main Sheet. You can also paste Signal messages to
    Claude ("here are day 5's notes") and it fills in the tabs. That's the `advent-day` skill.
 2. **Score the day:**
@@ -66,9 +67,13 @@ Settings are locked for 2026 in `config.py`, chosen by rescoring 2025
 2. Each descriptor is embedded with OpenAI `text-embedding-3-large`.
 3. Your descriptors and Onyx's are paired 1-to-1 with the Hungarian algorithm on cosine similarity.
    A pair counts as a match when its similarity is above 0.5.
-4. **Score = soft F1, from 0 to 1.** Precision is the share of your notes that hit theirs, recall is
-   the share of theirs you hit, and the score is their harmonic mean (`scoring.py`). If both of you
-   score the same (usually 0, when nobody matched), the person with the single closest note wins.
+4. **Score = coverage-weighted F2, from 0 to 1** (`scoring.py`). It combines how much of Onyx's
+   notes you caught (recall) with how much of what you wrote matched (precision), counting
+   catching Onyx's notes about twice as much. Writing extra flavors that don't match still costs a
+   little, so padding doesn't pay. In numbers: 5 × (summed closeness of your matches) ÷
+   (4 × Onyx's count + your count). If two people score the same (usually 0, when nobody matched),
+   the person with the single closest note wins. "Taste twins" agreement between two tasters uses
+   plain soft F1, so it's the same in both directions.
 5. Bonus: "rarest note", which combines distance from the SCA flavor wheel with n-gram word
    frequency (`rarity_metrics.py`).
 

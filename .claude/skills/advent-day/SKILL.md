@@ -10,7 +10,8 @@ description: Record and score a day of the Coffee Advent. Use when Caitlin paste
 (https://docs.google.com/spreadsheets/d/1bmFtorIKrFUDjDeZV_OIPkRN5jK317Do5SEzLbuLjfY/edit),
 one tab per taster:
 - each taster's tab has `Day`, `<Name> Notes` and `<Name> Rating`, plus guess columns
-- the **Main Sheet** tab holds `onyx_notes`, `instagram_notes` and the coffee details
+- the **Main Sheet** tab holds `onyx_notes` and the coffee details (2026 scores against Onyx only;
+  its `instagram_notes` column is ignored)
 - don't touch **Brew Guides** and **Links - after tasting**
 
 The scorer downloads the sheet through the publish-to-web link in `.env` and each tab's gid in
@@ -47,7 +48,7 @@ Put each person's message into **their own tab**.
    `score_day.py <day> --now`, which scores with whoever's in (needs 2+ tasters and Onyx's notes).
    If late notes arrive afterwards, re-running re-scores the day.
 4. **Report in a few lines:**
-   - the winner against Onyx (and Instagram) with the ranking
+   - the winner against Onyx with the ranking
    - the standings line
    - the most in-sync pair
    - the rarest note
