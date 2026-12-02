@@ -1,6 +1,6 @@
 # Experiment: better flavor matching
 
-Status: **design, not started** · Written 2026-12-02 · Owner: Caitlin
+Status: **steps 2–6 run; waiting on human labels** · Written 2026-12-02 · Owner: Caitlin
 
 ## Why
 
@@ -70,7 +70,9 @@ out in `data/counter_culture_flavor_wheel.json`.
   - **A sour word with no sour match is *family* with a tart fruit:** any Citrus, green apple,
     currant, cranberry, sour cherry, tamarind, passion fruit, kiwi, pomegranate or rhubarb. The
     list is in the JSON, and reviewers can judge other clearly tart fruits.
-- **Textures never match:** juicy, silky, syrupy, round, crisp, and creamy *body*. Judge from
+- **Textures never match, except an exact match to Onyx's own texture word** (decided later on
+  2026-12-02): a taster's "juicy" against Onyx's "juicy" is *same*; "juicy" against "silky" or
+  "peach" is 0. Textures: juicy, silky, syrupy, round, crisp, and creamy *body*. Judge from
   context. "Cream" as a flavor is a Sweet & Sugary entry, but "creamy mouthfeel" is a texture.
 
 **To watch:** Vegetal/Earthy/Herb is one big slice on Counter Culture, with no subgroups. Taken
@@ -149,7 +151,8 @@ Paste these at the top of the review sheet.
 > - **0 = No match.**
 >   - Different groups: raspberry / cherry (Berry vs Stone Fruit), chocolate / vanilla.
 >   - Pairs that only share a word: cherry tomato / cherry, brown spice / brown sugar.
->   - Texture words never match: juicy, silky, syrupy, crisp, creamy body.
+>   - Texture words never match (juicy, silky, syrupy, crisp, creamy body), unless both sides are
+>     the same texture word: juicy / juicy is 1.
 >
 > If a word isn't on either wheel, put it where it obviously belongs (cranberry is a berry). If
 > you're unsure, give your best guess and tick **Unsure**. Use the comment box for anything odd.
@@ -166,6 +169,12 @@ Sheet columns: `pair_id`, `taster_flavor`, `onyx_flavor`, `grade` (1 / ½ / 0, d
 | **B** | Decision model: OpenAI Decisions API (`gpt-6-luna`) | One `choice` question per pair (same / family / unrelated, with descriptions). Returns probabilities, used as credit = P(same) + ½ P(family) | under a cent per season |
 | **C** | Claude as judge (Opus 5.5, low effort) | Structured output grading each pair, in one call per taster-day | a few cents |
 | *opt.* | Jev | Same question as B | unknown |
+
+**Method A carried forward: A6** (closeness, same wheel group, coffee-context closeness; decided
+2026-12-02). In the ablation, main-word closeness and shared-word overlap added nothing, and
+dropping them changed macro-F1 by less than the cross-validation noise. A1–A5 stay in the report
+as the step-by-step build-up. Re-check A6 against A7 (no plain closeness) by cross-validation once
+the human grades are in.
 
 Jev is optional: it means a new company sees the group's notes, and its access and price are
 unclear. OpenAI already sees them for embeddings. The Strands Decider is out for now.
@@ -257,15 +266,23 @@ go in a second, smaller table.
 
 ## Steps
 
+Code is in `experiments/match_quality/`. Outputs go to `analysis/match_quality/` (gitignored).
+
 1. ~~Settle the open rubric questions~~ Done 2026-12-02 (see Decisions above).
-2. Extract 2024 notes with today's setup (~$0.40). Build and dedupe the candidate pairs. Check there's enough data to
-   train method A (see Splits).
-3. Draw the 150-pair gold set from both seasons.
-4. Claude and the OpenAI model label all candidates, and the review queue is built.
-5. Human labeling, blind: the gold set (Caitlin, with Shervin on the 50-pair overlap), then the
-   review queue.
-6. Build the signals, cross-validate and train method A. Run methods B and C. Score everything.
-7. Write the report and decide.
+2. ~~Extract 2024 notes and build the candidate pairs~~ Done (`pairs.py`): 38 days, 4,380 pair
+   occurrences, 3,781 unique pairs, 1,531 candidates.
+3. ~~Draw the gold set~~ Done (`labels.py`): 151 pairs (145 by closeness band, plus the six known
+   bad pairs; cherry tomato / cherry comes from 2026 day 1). 50 of them are the overlap.
+4. ~~Model labels~~ Done (`labels.py`, $15.50): Claude Opus 5.5 and GPT-6.2 Astra, both at high
+   effort, both orders. 1,200 pairs auto-labeled; 394 non-gold pairs in the review queue.
+5. **Human labeling, blind.** The private sheet "Coffee Advent flavor-pair review" has the
+   instructions and three tabs. When grades are in, export each tab to
+   `analysis/match_quality/filled_<gold|overlap|queue>.csv` (or ask Claude to pull them) and run
+   `python -m experiments.match_quality.review ingest`.
+6. ~~Run every method~~ Done (`evaluate.py`; Claude judge ~$8, Decisions ~$0.07).
+7. Re-run `python -m experiments.match_quality.evaluate` after step 5. It writes
+   `analysis/match_quality/report.md`; it says PROVISIONAL until every gold pair has a human grade.
+   Then copy the final report to `docs/experiments/match-quality-report.md` and decide.
 
 ## Risks
 

@@ -49,3 +49,6 @@ analysis/season_*/
 # The 2026 season sheet is downloaded from Google Sheets and holds everyone's notes.
 data/onyx_advent_2026.csv
 data/sheet_tabs_*/
+
+# Match-quality experiment outputs (flavor pairs from past seasons' notes)
+analysis/match_quality/

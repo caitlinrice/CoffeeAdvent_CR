@@ -21,5 +21,9 @@ seaborn>=0.11
 # beautifulsoup4      # extract_tasting_notes_2024.py
 # wordcloud           # extract_notes_from_coffee_survey.py
 
+# Match-quality experiment (experiments/match_quality)
+scikit-learn>=1.4
+openpyxl>=3.1        # builds the review sheet upload
+
 # Tests
 pytest>=8
