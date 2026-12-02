@@ -37,6 +37,7 @@ def score_entries(people_messages, official_messages, top_rarest=3):
         winners:   {source: taster name or 'tie'}
         agreement: {"A & B": {score, pairs}}
         rarest:    [{taster, note, rarity, closest_wheel_note}] (top N across tasters)
+        rarity:    {taster: [{note, rarity, closest_wheel_note}]} for every descriptor
     """
     people = prepare(people_messages)
     official = prepare(official_messages)
@@ -59,5 +60,8 @@ def score_entries(people_messages, official_messages, top_rarest=3):
          for p, d in people.items() for n, r, w in zip(d["notes"], d["rarity"], d["wheel"])),
         key=lambda x: -x["rarity"])[:top_rarest]
 
+    rarity = {p: [{"note": n, "rarity": round(r, 4), "closest_wheel_note": w}
+                  for n, r, w in zip(d["notes"], d["rarity"], d["wheel"])] for p, d in people.items()}
+
     return {"extracted": {n: d["notes"] for n, d in {**people, **official}.items()},
-            "vs": vs, "winners": winners, "agreement": agreement, "rarest": rarest}
+            "vs": vs, "winners": winners, "agreement": agreement, "rarest": rarest, "rarity": rarity}

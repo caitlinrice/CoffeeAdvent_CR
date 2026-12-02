@@ -93,8 +93,15 @@ and `docs/ROADMAP.md` for planned work.
 
 - **Daily path:** Google Sheet → `season_sheet.py` (Main Sheet to `data/onyx_advent_<YEAR>.csv`, taster
   tabs to `data/sheet_tabs_<YEAR>/`) → `load_csv_notes.py` → `score_day.py` → `pipeline.py` (`score_entries`: extract, embed, match,
-  winners, rarest) → `analysis/season_<YEAR>/days/day_NN.json` → `season_report.py`
-  (`leaderboard.md`, `results.html`).
+  winners, rarest, every note's rarity) → `analysis/season_<YEAR>/days/day_NN.json` →
+  `season_report.py` (`results.html`, `leaderboard.md`, and for Signal `share/day_NN.png` and
+  `share/day_NN.txt`).
+- **The report is read on phones in a Signal thread.**
+  - Anything important must be visible text, never hover-only.
+  - Check layout at 375px width, with no sideways scrolling.
+  - The PNG comes from headless Chrome (`season_report.render_png`) at 500px, Chrome's minimum
+    width. `ADVENT_NO_IMAGE=1` skips it, and the tests set that.
+  - The share text is plain text: Signal doesn't render markdown.
 - Supporting pieces:
   - `scoring.py`: rules and tiebreak, pure math.
   - `api_cache.py`.

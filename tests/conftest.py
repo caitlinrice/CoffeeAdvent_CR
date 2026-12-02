@@ -26,6 +26,7 @@ def _repo_root(monkeypatch):
     monkeypatch.delenv("FORM_RESPONSES_CSV_URL", raising=False)
     monkeypatch.delenv("SEASON_SHEET_CSV_URL", raising=False)
     monkeypatch.delenv("SEASON_SHEET_PUBLISHED_URL", raising=False)
+    monkeypatch.setenv("ADVENT_NO_IMAGE", "1")   # don't launch headless Chrome in tests
 
 
 # Header of the 2026 Google Sheet's "Main Sheet" tab (same as 2025's).

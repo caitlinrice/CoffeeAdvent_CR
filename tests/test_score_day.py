@@ -103,6 +103,23 @@ def test_full_day_from_tabs(season, fake_models, monkeypatch):
     assert "Caitlin 1, Shervin 0" in season_report.standings_line()
 
 
+def test_report_layout_and_signal_summary(season, fake_models, monkeypatch):
+    write_main_sheet(config.DATA_CSV, DAY1_MAIN)
+    write_tabs()
+    run(monkeypatch, 1)
+    page = (config.SEASON_DIR / "results.html").read_text()
+    headings = [h for h in ("Standings", "Rarest notes", "Ratings", "Most in sync", "How scoring works") if f"<h2>{h}</h2>" in page]
+    assert headings == ["Standings", "Rarest notes", "Ratings", "Most in sync", "How scoring works"]
+    assert "day by day" not in page                         # the old score heatmap is gone
+    assert page.index("Most in sync</h2>") < page.index("Taste twins")
+    assert "matched cherry → cherry" in page                # what matched is visible text, not hover-only
+    text = (config.SEASON_DIR / "share" / "day_01.txt").read_text()
+    assert text.startswith("☕ Coffee Advent day 1: Kenya Gakuyu-Ini AA")
+    assert "🏆 Caitlin 1.00" in text and "Standings: Caitlin 1" in text
+    assert "**" not in text                                  # plain text for Signal, no markdown
+    assert not (config.SEASON_DIR / "share" / "day_01.png").exists()   # Chrome is off in tests
+
+
 def test_late_notes_rescore_the_day(season, fake_models, monkeypatch):
     write_main_sheet(config.DATA_CSV, DAY1_MAIN)
     write_tabs({k: v for k, v in DAY1_NOTES.items() if k not in ("Kelly", "Ben")})
