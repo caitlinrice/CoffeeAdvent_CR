@@ -1,6 +1,6 @@
 # Experiment: better flavor matching
 
-Status: **steps 2–6 run; waiting on human labels** · Written 2026-12-02 · Owner: Caitlin
+Status: **all steps run; scored against model labels** · Written 2026-12-02 · Owner: Caitlin
 
 ## Why
 
@@ -26,7 +26,7 @@ scores 0.64.
 
 ## Question
 
-Which way of grading a pair of flavors agrees best with a careful human, at acceptable cost and
+Which way of grading a pair of flavors agrees best with the rubric, at acceptable cost and
 complexity? And does using it change who wins days?
 
 ## What counts as a match (the rubric)
@@ -62,14 +62,14 @@ out in `data/counter_culture_flavor_wheel.json`.
   orange / blood orange, milk / dark chocolate. A qualifier that isn't its own entry
   (red cherry, ripe peach) is still the same flavor.
 - **Terms not on either wheel go in the group they obviously belong to:** cranberry → Berry,
-  oolong → the teas in Vegetal/Earthy/Herb. If the group isn't obvious, a person decides.
+  oolong → the teas in Vegetal/Earthy/Herb. If the group isn't obvious, the labelers say so.
 - **Acidity words are flavors** (the SCA Sour group):
   - General sour words are synonyms of each other: sour, tart, acidic, bright acidity.
   - A named acid against a general sour word is *family* (citric acid / tart), and so are two
     different acids (citric / malic).
   - **A sour word with no sour match is *family* with a tart fruit:** any Citrus, green apple,
     currant, cranberry, sour cherry, tamarind, passion fruit, kiwi, pomegranate or rhubarb. The
-    list is in the JSON, and reviewers can judge other clearly tart fruits.
+    list is in the JSON, and labelers can judge other clearly tart fruits.
 - **Textures never match, except an exact match to Onyx's own texture word** (decided later on
   2026-12-02): a taster's "juicy" against Onyx's "juicy" is *same*; "juicy" against "silky" or
   "peach" is 0. Textures: juicy, silky, syrupy, round, crisp, and creamy *body*. Judge from
@@ -77,7 +77,7 @@ out in `data/counter_culture_flavor_wheel.json`.
 
 **To watch:** Vegetal/Earthy/Herb is one big slice on Counter Culture, with no subgroups. Taken
 strictly, soil / mint or tomato / black tea would be *family*. Keep it as the wheel has it for now,
-and look at the gold-set disagreements in that group before deciding whether to split it.
+and look at the test-set disagreements in that group before deciding whether to split it.
 
 ## Data
 
@@ -93,72 +93,34 @@ All of this is already on disk, and 2025 is already run through Claude and cache
 pairs below 0.35. The sample checks that true matches really are rare down there. Count each
 unique (flavor, flavor) pair once, after lowercasing and trimming.
 
-## Labels: two models first, people for the hard cases
+## Labels: two models
 
-1. **Two models label every candidate pair:** Claude (Opus 5.5, high effort) and an OpenAI
-   reasoning model (its strongest at the time; record the exact id in the report). Both get the
-   rubric, the decisions above and the wheel JSON. Each returns a grade, a confidence
-   (high / medium / low) and a one-line reason. Each pair is asked in both orders, to catch
-   inconsistency. Cost: a few dollars in total.
-   - **Why two:** the judges we test come from both companies (B is OpenAI, C is Claude). Labels
-     from one company would favor that company's judge. Two different model families agreeing is
-     also stronger evidence than one model's confidence.
-2. **Auto-label or send to a person.** A pair is auto-labeled when both models give the same grade,
-   in both orders, with high confidence. Everything else goes to the human queue, which includes:
-   - every pair the two models disagree on
-   - every pair where one model's two orders disagree
-   - every low- or medium-confidence pair
-   - a random 10% of the auto-labeled pairs, to estimate how often the agreed labels are wrong
-3. **People label blind.** Reviewers see only the two flavors and the instructions below, never a
-   model's grade, so the models can't anchor them. The review sheet is a new private Google Sheet,
-   not the group's sheet. Pairs are shuffled, and nothing shows the day or who wrote them.
-4. **The gold test set** is 150 unique pairs drawn from both seasons, spread across closeness
-   levels. **Every one is labeled by a person**, blind.
-   - Caitlin and Shervin both label the same 50, to measure how often two people agree
-     (Cohen's kappa). That agreement is the ceiling for any method.
-   - Gold pairs are never used for training or tuning.
+1. **Two models label every candidate pair:** Claude (Opus 5.5, high effort) and GPT-6.2 Astra
+   (high effort). Both get the rubric, the decisions above and the wheel JSON. Each returns a
+   grade, a confidence (high / medium / low) and a one-line reason. Each pair is asked in both
+   orders, to catch inconsistency.
+   - **Why two:** the judges we test come from both companies (B is OpenAI, C and D are Claude).
+     Labels from one company would favor that company's judge. Two different model families
+     agreeing is also stronger evidence than one model's confidence.
+2. **The answer key is the majority of the four grades** (two models, two orders). Pairs below
+   0.35 closeness that weren't sampled are assumed unrelated.
+3. **The test set** is 151 unique pairs drawn from both seasons, spread across closeness levels,
+   plus the six known bad pairs. It is never used for training or tuning.
 
-**Circularity:** both judges under test are related to a labeler. So every method is scored only
-against the human gold set, never against the model labels. The report also lists each labeler's
-own accuracy on the gold set.
+**No human grading (decided 2026-12-02).** The rubric is rule-based on the flavor wheels, so the
+models can apply it consistently, and the experiment is scored against their labels. The private
+review sheet ("Coffee Advent flavor-pair review") and `review.py` stay in place but aren't used.
 
-### Reviewer instructions
-
-Paste these at the top of the review sheet.
-
-> **Grading flavor pairs**
->
-> Each row has two flavors: one a taster wrote, one from Onyx's official notes. Grade how well
-> they match. You won't see what the computer said, on purpose. Grade each row on its own, and
-> don't look anything up about the coffee.
->
-> **Use the flavor wheels to decide what's in the same family.**
-> - First the Counter Culture wheel:
->   https://counterculturecoffee.com/cdn/shop/files/flavor-wheel_1280x.png
-> - For words it doesn't have (sour, winey, fermented, papery...), the SCA wheel:
->   https://notbadcoffee.com/flavor-wheel-en/
->
-> If the two wheels disagree, go with Counter Culture.
->
-> - **1 = Same flavor.** The same entry on the wheel, a synonym, or that entry with an extra word
->   that isn't its own entry: red cherry / cherry, raw honey / honey, cocoa / chocolate, tart / sour.
-> - **½ = Same family.**
->   - Two different entries in the same group. For fruit, that means the same fruit subgroup
->     (Citrus, Berry, Stone Fruit, Tropical...): raspberry / strawberry, peach / plum,
->     cherry / black cherry.
->   - A group name and something in it: fruity / cherry, nutty / hazelnut.
->   - A sour word and a tart fruit: tart / lemon.
-> - **0 = No match.**
->   - Different groups: raspberry / cherry (Berry vs Stone Fruit), chocolate / vanilla.
->   - Pairs that only share a word: cherry tomato / cherry, brown spice / brown sugar.
->   - Texture words never match (juicy, silky, syrupy, crisp, creamy body), unless both sides are
->     the same texture word: juicy / juicy is 1.
->
-> If a word isn't on either wheel, put it where it obviously belongs (cranberry is a berry). If
-> you're unsure, give your best guess and tick **Unsure**. Use the comment box for anything odd.
-
-Sheet columns: `pair_id`, `taster_flavor`, `onyx_flavor`, `grade` (1 / ½ / 0, dropdown),
-`unsure` (checkbox), `comment`.
+**What this costs us:**
+- **Circularity.** Both Claude judges are related to a labeler, so their scores are flattered.
+  Read C's and D's lead over B with that in mind.
+- **The rubric may be stricter than the group.** Before the decision, Caitlin graded 132 queue
+  pairs. On 56 checked against the models, she differed from all four model grades on 17, and
+  gave more credit on 15. The pattern: chocolate variants (cocoa / dark chocolate, fudge /
+  dark chocolate) feel like full matches; the same fruit in another form (raisin / grape,
+  raisins / wine), all teas, and broad fruit words (red, orchard, tropical fruit) feel like
+  family. The rubric was left as it is. Loosening it means re-running the judges (about $4) and,
+  for a fair regression, re-labeling the affected pairs (about $3).
 
 ## Methods compared
 
@@ -174,8 +136,7 @@ Sheet columns: `pair_id`, `taster_flavor`, `onyx_flavor`, `grade` (1 / ½ / 0, d
 **Method A carried forward: A6** (closeness, same wheel group, coffee-context closeness; decided
 2026-12-02). In the ablation, main-word closeness and shared-word overlap added nothing, and
 dropping them changed macro-F1 by less than the cross-validation noise. A1–A5 stay in the report
-as the step-by-step build-up. Re-check A6 against A7 (no plain closeness) by cross-validation once
-the human grades are in.
+as the step-by-step build-up. A7 (no plain closeness) scored within noise of A6 too.
 
 Jev is optional: it means a new company sees the group's notes, and its access and price are
 unclear. OpenAI already sees them for embeddings. The Strands Decider is out for now.
@@ -192,11 +153,11 @@ level instead (`oneshot.py`):
 2. Known bad pairs: whether the flavor D builds from the bad phrase gets credit for that Onyx flavor.
 3. Extraction drift: D's flavor list against today's extraction, and whether every quote is
    really in the note.
-4. *Later, with people:* about 30 taster-days where a person reads the raw note and grades each
-   Onyx flavor directly (1, ½, 0). It doesn't depend on any extraction, so it is the fair test of
-   C against D. Plus a second, uncached run of D on those days to check its grades are stable.
+Not done: a test that doesn't depend on extraction, which would need a person to grade Onyx's
+flavors against raw notes. So C and D are compared only through the answer key, which is built
+on today's extracted flavors and favors C.
 
-First results (provisional, 2026-12-02): D matched the key's winner on 30 of 38 days (C: 34), got
+Results (2026-12-02): D matched the key's winner on 30 of 38 days (C: 34), got
 all 7 known-bad taster-days right, and cost about a third of C. 80% of today's extracted flavors
 appear word for word in D's list, and every quote was found in its note. Three of D's eight winner
 misses are exact ties: with only three credit levels, two tasters can tie on score and on closest
@@ -208,7 +169,7 @@ note. Any graded method needs a tiebreak other than closeness before it is used 
 seasons differ: different tasters, and the 2025 group was more experienced. A season split would
 test "does it carry over to a new group", which isn't our question. Mixing gives the model both
 writing styles to learn from.
-- The **gold set** (150 pairs, both seasons) is held out from everything.
+- The **test set** (151 pairs, both seasons) is held out from everything.
 - The remaining labeled pairs are split into **5 folds by unique pair**, so the same flavor pair
   (e.g. chocolate / dark chocolate, which recurs) is never in both training and testing. Folds are
   balanced by season and grade.
@@ -221,25 +182,23 @@ writing styles to learn from.
   real counts are in (step 2): if *same* has fewer than ~50 pairs, use 3 folds, or train A as a
   yes/no "credit > 0" model.
 - **Method A:** choose its signals and settings by 5-fold cross-validation. Then train on all
-  non-gold pairs, and report it on the gold set.
+  non-test pairs, and report it on the test set.
 - **For re-scoring whole seasons,** every pair needs a credit from a model that never saw it.
-  Non-gold pairs use their out-of-fold prediction, and gold pairs use the final model.
+  Non-test pairs use their out-of-fold prediction, and test pairs use the final model.
 - **Report results per season too** (2024 vs 2025), to check whether the experience gap matters
   rather than assume it.
-- **2026 as a later check:** around day 12, label a blind sample of 2026 pairs and confirm the
-  chosen method holds up.
 
-**Pair-level** (against the gold labels):
+**Pair-level** (against the test-set labels):
 - Accuracy and macro-F1 over the three grades.
 - For "counts as a match" (credit > 0): precision and recall.
 - **Brier score**, for A and B, which give probabilities. It's the average squared gap between the
-  probability a method gave each grade and what the gold label was (1 for the right grade, 0 for
+  probability a method gave each grade and what the label was (1 for the right grade, 0 for
   the others). 0 is perfect. Always guessing a third for each grade gives about 0.67. It matters
   here because credit is computed from the probabilities: a method that says "90% same" but is
   right only half the time inflates scores.
 - **Known bad pairs:** how many of the six above each method grades as the rubric says (N of 6).
 
-**Season-level:** re-score 2024 and 2025 (38 days) with each method, and with the gold labels as a
+**Season-level:** re-score 2024 and 2025 (38 days) with each method, and with the answer key as a
 perfect judge.
 - How many daily winners match the perfect judge's (out of 38)?
 - How well do daily scores line up (rank correlation)?
@@ -267,9 +226,6 @@ method gets wrong.
 
 | Row | Macro-F1 | Match precision | Match recall | Brier | Known bad pairs (of 6) | Winners agreeing (of 38) | Cost/day |
 |---|---|---|---|---|---|---|---|
-| Human vs human (ceiling, 50-pair overlap) | | | | | | | |
-| Claude labeler vs gold | | | | | | | |
-| OpenAI labeler vs gold | | | | | | | |
 | 0 · Embedding closeness > 0.5 (today) | | | | | | | |
 | A1 · closeness only | | | | | | | |
 | A2 · + main-word closeness | | | | | | | |
@@ -291,28 +247,24 @@ Code is in `experiments/match_quality/`. Outputs go to `analysis/match_quality/`
 1. ~~Settle the open rubric questions~~ Done 2026-12-02 (see Decisions above).
 2. ~~Extract 2024 notes and build the candidate pairs~~ Done (`pairs.py`): 38 days, 4,380 pair
    occurrences, 3,781 unique pairs, 1,531 candidates.
-3. ~~Draw the gold set~~ Done (`labels.py`): 151 pairs (145 by closeness band, plus the six known
-   bad pairs; cherry tomato / cherry comes from 2026 day 1). 50 of them are the overlap.
+3. ~~Draw the test set~~ Done (`labels.py`): 151 pairs (145 by closeness band, plus the six known
+   bad pairs; cherry tomato / cherry comes from 2026 day 1).
 4. ~~Model labels~~ Done (`labels.py`, $15.50): Claude Opus 5.5 and GPT-6.2 Astra, both at high
-   effort, both orders. 1,200 pairs auto-labeled; 394 non-gold pairs in the review queue.
-5. **Human labeling, blind.** The private sheet "Coffee Advent flavor-pair review" has the
-   instructions and three tabs. When grades are in, export each tab to
-   `analysis/match_quality/filled_<gold|overlap|queue>.csv` (or ask Claude to pull them) and run
-   `python -m experiments.match_quality.review ingest`.
+   effort, both orders. All four grades agree with high confidence on 1,200 pairs.
+5. ~~Human labeling~~ Dropped 2026-12-02 (see Labels above).
 6. ~~Run every method~~ Done (`evaluate.py`; Claude judge ~$3, Decisions ~$0.07).
-7. ~~Run method D~~ Done (`oneshot.py`, about $1). Steps 1–3 above; the 30-day human tab is still to build.
-8. Re-run `python -m experiments.match_quality.evaluate` after step 5. It writes
-   `analysis/match_quality/report.md`; it says PROVISIONAL until every gold pair has a human grade.
-   Re-run `oneshot.py` too. Then copy the final report to `docs/experiments/match-quality-report.md` and decide.
+7. ~~Run method D~~ Done (`oneshot.py`, about $1).
+8. Decide. The results write-up is `docs/experiments/match-quality-blog.md`.
 
 ## Risks
 
-- **A small gold set.** With ~150 pairs, small differences between methods are noise. Treat
+- **A small test set.** With ~150 pairs, small differences between methods are noise. Treat
   differences under ~0.05 as ties.
-- **Partial credit is subjective.** The *family* grade is where people will disagree most. The
-  two-person overlap measures that, and Vegetal/Earthy/Herb is the group to watch.
-- **The labelers can share blind spots.** Two models agreeing isn't proof. The 10% audit of
-  auto-labels measures how often agreed labels are wrong.
+- **Partial credit is subjective.** The *family* grade is where people disagree most, and with no
+  human grading nothing measures it. Caitlin's spot grades suggest the rubric is stricter than
+  the group. Vegetal/Earthy/Herb is the group to watch.
+- **The labelers can share blind spots.** Two models agreeing isn't proof, and with no
+  human audit nothing measures how often agreed labels are wrong.
 - **The seasons differ.** Different tasters and experience levels. The per-season table shows
   whether that matters.
 - **New products.** The decision APIs are weeks old, and their published accuracy figures come
