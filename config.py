@@ -1,5 +1,6 @@
 """Season-level settings. Edit this file (not the scripts) when a new advent season starts."""
 import os
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -37,8 +38,13 @@ FORM_SNAPSHOT = ROOT / "data" / f"form_responses_{YEAR}.csv"
 CACHE_PATH = ROOT / "data" / "cache" / "api_cache.sqlite"  # see api_cache.py; gitignored
 
 # Everyone who submits notes, in the sheet's column order (colors follow this order).
-# Lowercase; must match the `<name>_notes` / `<name>_rating` column prefixes.
-PARTICIPANTS = ["shervin", "caitlin", "ash", "kelly", "ben"]
+# Lowercase; must match the `<name>_notes` / `<name>_rating` column prefixes. Past seasons keep
+# their own list, so re-running one (ADVENT_YEAR=2025) doesn't wait for people who weren't playing.
+SEASON_PARTICIPANTS = {
+    2025: ["shervin", "caitlin", "ash", "kelly"],
+    2026: ["shervin", "caitlin", "ash", "kelly", "ben"],
+}
+PARTICIPANTS = SEASON_PARTICIPANTS.get(YEAR, SEASON_PARTICIPANTS[max(SEASON_PARTICIPANTS)])
 
 # Who is included in scoring runs by default.
 SCORED_PARTICIPANTS = PARTICIPANTS
@@ -46,6 +52,10 @@ SCORED_PARTICIPANTS = PARTICIPANTS
 # A day is scored automatically once every scored taster is in. `score_day.py --now` scores it
 # early with whoever's in, as long as at least this many tasters (and an official source) are.
 MIN_TASTERS_TO_SCORE = 2
+
+# A finished season (an earlier year) never gets more notes, so every day is scored with whoever
+# was in, as if --now were given.
+SEASON_OVER = YEAR < date.today().year
 
 # Reference ("answer key") sources. Key = name used in results, value = CSV column.
 # 2026 scores against Onyx only (decided 2026-12-01). The sheet's instagram_notes column is

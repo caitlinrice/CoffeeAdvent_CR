@@ -82,7 +82,9 @@ and `docs/ROADMAP.md` for planned work.
   - The Google Form path (`form_responses.py`) still works as an optional overlay but isn't used.
 - **When a day is scored.** It's scored automatically once every taster in
   `config.SCORED_PARTICIPANTS` and an official source are in. `score_day.py --now` scores it with
-  whoever's in (at least `config.MIN_TASTERS_TO_SCORE`). Day JSON records `tasters` and `missing`,
+  whoever's in (at least `config.MIN_TASTERS_TO_SCORE`). A past season (`config.SEASON_OVER`) is
+  always scored that way, with its own tasters from `config.SEASON_PARTICIPANTS`, and a missing
+  rating is skipped. Day JSON records `tasters` and `missing`,
   and reports must handle tasters missing from a day: use `season_report.score()`, not
   `d["vs"][s][t]`. Before a day can be scored, print names only, never notes.
 - **N tasters.** Colors follow `config.PARTICIPANTS` order (`season_report.SERIES`, validated for up

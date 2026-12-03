@@ -137,7 +137,7 @@ def main():
             if args.days:
                 waiting[day] = ["everyone"]
             continue
-        ready, missing = day_status(entries, now=args.now)
+        ready, missing = day_status(entries, now=args.now or config.SEASON_OVER)
         if not ready:
             waiting[day] = missing
             continue

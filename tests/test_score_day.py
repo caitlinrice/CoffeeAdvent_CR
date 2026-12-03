@@ -190,3 +190,17 @@ def test_judge_half_credit_scores_and_shows_in_report(fake_models):
     d = {"vs": r["vs"], "winners": r["winners"], "ratings": {}}
     rows = season_report.day_rows(d, "Onyx")
     assert ("dark cherry", "cherry (½)") in rows[0][2]
+
+
+def test_finished_season_scores_whoever_was_in_and_skips_unrated(season, fake_models, monkeypatch, capsys):
+    monkeypatch.setattr(config, "SEASON_OVER", True)
+    write_main_sheet(config.DATA_CSV, {**DAY1_MAIN, 2: {"onyx_notes": "Lemon | Honey"}})
+    config.SHEET_TABS_DIR.mkdir(parents=True, exist_ok=True)
+    write_tab(config.SHEET_TABS_DIR / "shervin.csv", "Shervin", {1: ("cherry", "8"), 2: ("lemon", "6")})
+    write_tab(config.SHEET_TABS_DIR / "caitlin.csv", "Caitlin", {1: ("cocoa", ""), 2: ("honey", "7")})
+    write_tab(config.SHEET_TABS_DIR / "ash.csv", "Ash", {1: ("honey", "5"), 2: ("lemon", "9")})
+    run(monkeypatch)                                    # no --now needed for a finished season
+    out = capsys.readouterr().out
+    assert "waiting for" not in out
+    assert (config.SEASON_DIR / "days" / "day_01.json").exists()
+    assert (config.SEASON_DIR / "results.html").exists()   # a day with an unrated taster doesn't crash the report

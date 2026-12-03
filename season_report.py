@@ -378,9 +378,10 @@ def ratings_section(days, recent=None):
     extra = ""
     if len(rated) >= 2:
         fav = sorted(rated, key=lambda x: -x[0])[:3]
-        spread = max(rated, key=lambda x: max(x[1]["ratings"].values()) - min(x[1]["ratings"].values()))
-        hi = max(spread[1]["ratings"].items(), key=lambda kv: kv[1])
-        lo = min(spread[1]["ratings"].items(), key=lambda kv: kv[1])
+        given = lambda d: {t: v for t, v in d["ratings"].items() if v is not None}   # skip unrated tasters
+        spread = max(rated, key=lambda x: max(given(x[1]).values()) - min(given(x[1]).values()))
+        hi = max(given(spread[1]).items(), key=lambda kv: kv[1])
+        lo = min(given(spread[1]).items(), key=lambda kv: kv[1])
         extra = ("<ul class='facts'><li><span class='label'>Group favorites</span> " + "; ".join(
             f"day {d['day']} {_e(d['coffee'].get('bean', ''))} ({a:.1f})" for a, d in fav) + "</li>"
             f"<li><span class='label'>Most divisive</span> day {spread[1]['day']} — {_e(hi[0])} {hi[1]:g} vs {_e(lo[0])} {lo[1]:g}</li></ul>")
