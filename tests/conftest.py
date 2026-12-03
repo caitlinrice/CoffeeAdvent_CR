@@ -75,13 +75,24 @@ def season(tmp_path, monkeypatch):
     return tmp_path
 
 
+def fake_judge(mine, theirs):
+    """Offline stand-in for judge.grade: identical text is same (1); a shared word is family (½)."""
+    def g(a, b):
+        if a.lower() == b.lower():
+            return 1.0
+        return 0.5 if set(a.lower().split()) & set(b.lower().split()) else 0.0
+    return [[g(a, b) for b in theirs] for a in mine]
+
+
 @pytest.fixture
 def fake_models(monkeypatch):
-    """Replace extraction (split on commas and |), embeddings and rarity with offline fakes."""
+    """Replace extraction (split on commas and |), embeddings, the flavor judge and rarity with
+    offline fakes."""
     import pipeline
     from openai_stuff import CoffeeTasting
     monkeypatch.setattr(pipeline, "extract_tasting_notes",
                         lambda text, model=None: CoffeeTasting(notes=[n.strip().lower() for n in re.split(r"[,|]", text) if n.strip()]))
     monkeypatch.setattr(pipeline, "get_embeddings", lambda notes, model=None: [fake_embedding(n) for n in notes])
+    monkeypatch.setattr(pipeline, "judge_grade", fake_judge)
     monkeypatch.setattr(pipeline, "get_rarity_scores",
                         lambda notes, emb: ([float(len(n)) for n in notes], ["Other"] * len(notes), [0.5] * len(notes)))

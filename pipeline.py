@@ -1,7 +1,9 @@
-"""Score one day's notes: extract → embed → match → score → winners. Shared by app.py and
+"""Score one day's notes: extract → embed → match (Claude's grades, or embedding closeness; see
+config.MATCHING) → score → winners. Shared by app.py and
 score_day.py. All API calls are cached (api_cache), so re-scoring a day is free."""
 import config
 import scoring
+from judge import grade as judge_grade
 from openai_stuff import extract_tasting_notes, get_embeddings
 from rarity_metrics import get_rarity_scores
 
@@ -19,7 +21,8 @@ def prepare(messages):
 
 
 def compare(a, b, rule=None):
-    """Score prepared descriptor set a against b (default rule: config.SCORING_RULE)."""
+    """Score prepared descriptor set a against b (default rule: config.SCORING_RULE), by embedding
+    closeness above the threshold."""
     if not a["notes"] or not b["notes"]:
         return {"score": 0.0, "closest_note": 0.0, "pairs": []}
     sim = scoring.similarity_matrix(a["emb"], b["emb"])
@@ -27,6 +30,24 @@ def compare(a, b, rule=None):
             "closest_note": scoring.closest_note(sim),
             "pairs": [{"mine": n1, "theirs": n2, "similarity": round(s, 4), "counted": c}
                       for n1, n2, s, c in scoring.explain(a["notes"], b["notes"], sim)]}
+
+
+def compare_judged(a, b):
+    """Score a taster (a) against an official source (b) with Claude's same / family / unrelated
+    grades (config.MATCHING = "judge"). Pairs carry their credit (1 or 0.5 when counted)."""
+    if not a["notes"] or not b["notes"]:
+        return {"score": 0.0, "closest_note": 0.0, "tiebreak": 0.0, "pairs": []}
+    sim = scoring.similarity_matrix(a["emb"], b["emb"])
+    credit = judge_grade(a["notes"], b["notes"])
+    score, tiebreak, pairing = scoring.score_credits(credit, sim, config.SCORING_RULE)
+    pairs = [{"mine": a["notes"][i], "theirs": b["notes"][j], "similarity": round(s, 4),
+              "credit": c, "counted": c > 0} for i, j, c, s in pairing]
+    return {"score": score, "closest_note": scoring.closest_note(sim), "tiebreak": tiebreak,
+            "pairs": sorted(pairs, key=lambda p: (-p["credit"], -p["similarity"]))}
+
+
+def vs_official(a, b):
+    return compare_judged(a, b) if config.MATCHING == "judge" else compare(a, b)
 
 
 def score_entries(people_messages, official_messages, top_rarest=3):
@@ -44,9 +65,9 @@ def score_entries(people_messages, official_messages, top_rarest=3):
 
     vs, winners = {}, {}
     for source, ref in official.items():
-        vs[source] = {p: compare(d, ref) for p, d in people.items()}
+        vs[source] = {p: vs_official(d, ref) for p, d in people.items()}
         winners[source] = scoring.pick_winner(
-            {p: (v["score"], v["closest_note"]) for p, v in vs[source].items()})
+            {p: (v["score"], v.get("tiebreak", v["closest_note"])) for p, v in vs[source].items()})
 
     names = list(people)
     agreement = {}

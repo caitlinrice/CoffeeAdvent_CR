@@ -62,5 +62,19 @@ EXTRACTION_MODEL = "claude-opus-5-5"   # 2024-25 used gpt-4o(-mini); claude-* id
 EXTRACTION_EFFORT = "low"   # Claude models only (thinking depth); ignored for OpenAI models
 EMBEDDING_MODEL = "text-embedding-3-large"
 SIMILARITY_THRESHOLD = 0.5
-SCORING_RULE = "soft_f2"   # vs official notes; see scoring.py; ties broken by the single closest note
+SCORING_RULE = "soft_f2"   # vs official notes; see scoring.py
+
+# How a taster's flavor is matched to Onyx's (decided 2026-12-02, re-scored from day 1):
+#   "judge"      Claude grades each pair same (1) / family (½) / unrelated (0) against the coffee
+#                flavor wheels (judge.py). Ties go to the higher total embedding closeness of the
+#                credited pairs, or to the single closest note if nobody has a match.
+#   "embedding"  the 2024-25 way: embedding closeness above SIMILARITY_THRESHOLD counts, weighted
+#                by closeness; ties go to the single closest note. Taster-vs-taster agreement
+#                always uses this.
+# See docs/experiments/match-quality.md for why.
+# Past seasons (ADVENT_YEAR=2025) keep "embedding", so re-running them stays free; ADVENT_MATCHING
+# overrides either way.
+MATCHING = os.getenv("ADVENT_MATCHING", "judge" if YEAR >= 2026 else "embedding")
+JUDGE_MODEL = "claude-opus-5-5"
+JUDGE_EFFORT = "low"
 AGREEMENT_RULE = "soft_f1"  # between two tasters; symmetric, so "A & B" == "B & A"

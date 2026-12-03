@@ -73,3 +73,30 @@ def test_pick_winner_and_tiebreak():
     assert scoring.pick_winner({"Caitlin": (0.0, 0.41), "Shervin": (0.0, 0.47)}) == "Shervin"
     assert scoring.pick_winner({"Caitlin": (0.0, 0.4), "Shervin": (0.0, 0.4)}) == "tie"
     assert scoring.pick_winner({}) is None
+
+
+def test_score_credits_uses_grades_and_prefers_closer_pairs():
+    import numpy as np
+    credit = np.array([[1.0, 0.5], [0.5, 0.0]])
+    sim = np.array([[0.9, 0.2], [0.3, 0.1]])
+    s, tiebreak, pairing = scoring.score_credits(credit, sim, "soft_f2")
+    # pairing (0,0)=1 + (1,1)=0 beats (0,1)=0.5 + (1,0)=0.5 only on closeness; credits tie at 1.0
+    assert sorted((i, j) for i, j, _, _ in pairing) == [(0, 0), (1, 1)]
+    total = 1.0
+    p, r = total / 2, total / 2
+    assert s == pytest.approx(5 * p * r / (4 * p + r))
+    assert tiebreak == pytest.approx(0.9)
+
+
+def test_score_credits_no_match_falls_back_to_closest_note():
+    import numpy as np
+    s, tiebreak, _ = scoring.score_credits(np.zeros((2, 2)), np.array([[0.4, 0.7], [0.1, 0.2]]), "soft_f2")
+    assert s == 0.0 and tiebreak == pytest.approx(0.7)
+
+
+def test_judge_grade_identical_text_is_same_and_missing_ids_are_unrelated(monkeypatch):
+    import judge
+    monkeypatch.setattr(judge.api_cache, "cached",
+                        lambda kind, key, compute: {"grades": [{"id": "t1o0", "grade": "family"}]})
+    m = judge.grade(["Juicy", "raspberry", "cherry tomato"], ["juicy", "cherry"])
+    assert m == [[1.0, 0.0], [0.5, 0.0], [0.0, 0.0]]

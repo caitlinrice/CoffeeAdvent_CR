@@ -178,3 +178,15 @@ def test_missing_tabs_reported(monkeypatch):
     assert season_sheet.missing_tabs() == []                # all five tabs registered in config
     monkeypatch.setattr(config, "TASTER_TAB_GIDS", {"shervin": 1, "caitlin": 2})
     assert season_sheet.missing_tabs() == ["Ash", "Kelly", "Ben"]
+
+
+def test_judge_half_credit_scores_and_shows_in_report(fake_models):
+    from pipeline import score_entries
+    r = score_entries({"Caitlin": "dark cherry, honey", "Ben": "lemon"}, {"Onyx": "cherry | honey"})
+    v = r["vs"]["Onyx"]["Caitlin"]
+    assert [(p["mine"], p["credit"]) for p in v["pairs"] if p["counted"]] == [("honey", 1.0), ("dark cherry", 0.5)]
+    assert v["score"] == pytest.approx(5 * 0.75 * 0.75 / (4 * 0.75 + 0.75))   # credit 1.5 of 2 each way
+    assert r["winners"]["Onyx"] == "Caitlin"
+    d = {"vs": r["vs"], "winners": r["winners"], "ratings": {}}
+    rows = season_report.day_rows(d, "Onyx")
+    assert ("dark cherry", "cherry (½)") in rows[0][2]

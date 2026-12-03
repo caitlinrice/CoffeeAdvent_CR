@@ -20,6 +20,9 @@ soft_f2   Same, but recall (catching their notes) counts about twice as much as 
 
 Ties (e.g. neither person has any match above the threshold, so both score 0) are broken by
 `closest_note`: the single highest similarity between any of your descriptors and any of theirs.
+
+Judge mode (config.MATCHING = "judge"): `score_credits` uses Claude's grades (1 / ½ / 0) in place of
+closeness above the threshold, and breaks ties by the total closeness of the credited pairs.
 """
 import numpy as np
 from scipy.optimize import linear_sum_assignment
@@ -66,6 +69,31 @@ def score(sim, rule, threshold=None):
         recall = counted.sum() / n2
         return float((1 + beta ** 2) * precision * recall / (beta ** 2 * precision + recall))
     raise ValueError(f"unknown rule {rule!r}; choose from {RULES}")
+
+
+def score_credits(credit, sim, rule):
+    """Score graded matches (judge mode). credit: matrix of 1 / 0.5 / 0 per (mine, theirs) pair;
+    sim: embedding closeness for the same pairs, used only to choose among equally good pairings
+    and to break ties. Returns (score, tiebreak, [(i, j, credit, closeness)] for the pairing).
+
+    The pairing maximises total credit; a tiny closeness term picks the closer pair among equal
+    credits (it can't outweigh a half point). Precision and recall use the credits, exactly as
+    soft_f1 / soft_f2 use closeness. Tiebreak: total closeness of the credited pairs, or the
+    single closest note when nothing is credited."""
+    credit, sim = np.asarray(credit, dtype=float), np.asarray(sim, dtype=float)
+    n1, n2 = credit.shape
+    if n1 == 0 or n2 == 0:
+        return 0.0, 0.0, []
+    rows, cols = linear_sum_assignment(-(credit + 1e-3 * sim))
+    pairing = [(int(i), int(j), float(credit[i, j]), float(sim[i, j])) for i, j in zip(rows, cols)]
+    counted = [p for p in pairing if p[2] > 0]
+    if not counted:
+        return 0.0, closest_note(sim), pairing
+    total = sum(p[2] for p in counted)
+    beta = {"soft_f1": 1.0, "soft_f2": 2.0}[rule]
+    precision, recall = total / n1, total / n2
+    score_ = (1 + beta ** 2) * precision * recall / (beta ** 2 * precision + recall)
+    return float(score_), float(sum(p[3] for p in counted)), pairing
 
 
 def closest_note(sim):

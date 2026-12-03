@@ -247,7 +247,7 @@ def day_rows(d, src):
     """[(taster, score, matched [(mine, theirs)], closest miss (mine, theirs) or None, rating)], best first."""
     rows = []
     for t, v in d["vs"].get(src, {}).items():
-        hits = [(p["mine"], p["theirs"]) for p in v["pairs"] if p["counted"]]
+        hits = [(p["mine"], p["theirs"] + (" (½)" if p.get("credit") == 0.5 else "")) for p in v["pairs"] if p["counted"]]
         miss = next(((p["mine"], p["theirs"]) for p in v["pairs"] if not p["counted"]), None)
         rows.append((t, v["score"], hits, miss, d["ratings"].get(t)))
     w = d["winners"].get(src)
@@ -404,10 +404,12 @@ def sync_section(days):
 
 
 HOW_IT_WORKS = """<h2>How scoring works</h2><ul class='how'>
-<li>Claude boils each person's note down to a list of flavors, then each of your flavors is paired with
-at most one of Onyx's by meaning ("dark chocolate" can match "cocoa"). A pair counts only if it's close enough.</li>
+<li>Claude boils each person's note down to a list of flavors, then grades each of your flavors against
+Onyx's using coffee flavor wheels: the same flavor is a full point ("cocoa" and "dark chocolate"), the same
+family is half (½, "raspberry" and "strawberry"), and anything else is nothing ("cherry tomato" isn't "cherry").
+Each of your flavors pairs with at most one of Onyx's.</li>
 <li>Your score (0–1) mostly rewards catching Onyx's notes. Flavors you list that don't match cost a little,
-so padding doesn't pay. Real scores are low: around 0.3 is a good day. Ties go to whoever had the single closest match.</li>
+so padding doesn't pay. Real scores are low: around 0.3 is a good day. Ties go to whoever's matches were closest in meaning.</li>
 <li>Rarity rewards unusual notes: far from the standard coffee flavor wheel and uncommon as a phrase.
 Taste twins compares two people's notes with each other the same way.</li></ul>"""
 

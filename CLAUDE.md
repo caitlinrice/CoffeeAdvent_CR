@@ -37,12 +37,20 @@ and `docs/ROADMAP.md` for planned work.
   `scoring.py` with `config.SCORING_RULE`, and `process_tasting_notes` returns
   `(scores_to_official, pairwise_scores, winners)`.
 - **Locked for the 2026 season:** Opus 5.5 extraction at low effort, the current extraction
-  prompt, the 0.5 threshold, the closest-note tiebreak, Onyx as the only official source, and the
-  `soft_f2` rule (0-1) vs Onyx (`config.SCORING_RULE`). Agreement between two tasters uses
+  prompt, Claude judge matching (`config.MATCHING = "judge"`, `judge.py`, Opus 5.5 at low effort,
+  with its rubric), the closeness tiebreak, Onyx as the only official source, and the `soft_f2`
+  rule (0-1) vs Onyx (`config.SCORING_RULE`). Agreement between two tasters uses
   `soft_f1` (`config.AGREEMENT_RULE`), because F2 isn't symmetric.
   - These were decided 2026-11-18. The rule moved from `soft_f1` to `soft_f2` and Instagram was
     dropped on 2026-12-01, after day 1, when Caitlin felt one-note answers were favored too much.
     Re-scoring 2025 changed 2 of 21 daily winners.
+  - Matching moved from embedding closeness above 0.5 to the Claude judge on 2026-12-02, after
+    day 1 counted "cherry tomato" as "cherry" (see `docs/experiments/match-quality.md`). Claude
+    grades each taster × Onyx pair same (1) / family (½) / unrelated (0) against the flavor wheels,
+    with chocolate loosened (cocoa / dark chocolate is a full match). Ties go to the higher total
+    embedding closeness of the credited pairs, else the single closest note. Day 1 was re-scored;
+    its winner didn't change. Past seasons (`ADVENT_YEAR=2025`) still use embedding matching, so
+    re-running them stays free. Taster-vs-taster agreement still uses embeddings.
   - Any change to these changes every score. Don't change them mid-season without asking, and
     call out explicitly any change that would.
 - **Data format.** `data/onyx_advent_<YEAR>.csv` is wide: one row per day, with `<name>_notes` and
@@ -104,7 +112,9 @@ and `docs/ROADMAP.md` for planned work.
     width. `ADVENT_NO_IMAGE=1` skips it, and the tests set that.
   - The share text is plain text: Signal doesn't render markdown.
 - Supporting pieces:
-  - `scoring.py`: rules and tiebreak, pure math.
+  - `scoring.py`: rules and tiebreak, pure math (`score_credits` for judge grades).
+  - `judge.py`: the Claude flavor judge and its rubric. Editing the rubric changes cache keys, so
+    every day would be re-graded (and re-billed, about $0.07 a day).
   - `api_cache.py`.
   - `openai_stuff.py`: extraction for both providers, plus embeddings.
   - `rarity_metrics.py`.
@@ -126,7 +136,8 @@ and `docs/ROADMAP.md` for planned work.
 ADVENT_YEAR=2025 .venv/bin/python score_day.py --no-fetch   # full real season, all cached, so free
 ```
 
-Tests must never call real APIs. Use the `fake_models` and `season` fixtures in `tests/conftest.py`.
+Tests must never call real APIs. Use the `fake_models` and `season` fixtures in `tests/conftest.py`
+(`fake_models` also fakes the judge: identical text is 1, a shared word is ½).
 `compare_models.py` re-runs a past season across models and rules; it's cached after the first run.
 
 ## Git

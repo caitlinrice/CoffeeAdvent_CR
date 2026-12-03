@@ -70,7 +70,9 @@ def score_one(day, entries, ratings):
         "year": config.YEAR,
         "scored_at": dt.datetime.now().isoformat(timespec="seconds"),
         "settings": {"extraction_model": config.EXTRACTION_MODEL, "rule": config.SCORING_RULE,
-                     "threshold": config.SIMILARITY_THRESHOLD},
+                     "matching": config.MATCHING,
+                     **({"judge_model": config.JUDGE_MODEL} if config.MATCHING == "judge"
+                        else {"threshold": config.SIMILARITY_THRESHOLD})},
         "coffee": coffee_info(day),
         "tasters": list(people),
         "missing": [t for t in tasters() if t not in people],
