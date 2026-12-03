@@ -1,6 +1,6 @@
 # Cherry tomato is not cherry: grading flavor matches in a coffee tasting game
 
-*December 2026 · Results are provisional until the human-graded test set is finished.*
+*December 2026*
 
 Every December a group of us taste the Onyx Coffee advent calendar blind. Each morning we write
 tasting notes, and a small program scores whose notes came closest to Onyx's official ones. On day
@@ -61,7 +61,7 @@ taster notes between them. Every taster flavor paired with every Onyx flavor gav
 3,781 of them unique. Most are obviously unrelated, so we kept the 1,531 with similarity of at
 least 0.35, plus a random 100 below that to check nothing was hiding there.
 
-Grading 1,531 pairs by hand is tedious, so models did the first pass. Two of them, from different
+Grading 1,531 pairs by hand is tedious, so models did the grading. Two of them, from different
 companies, labeled every pair: **Claude Opus 5.5** and **OpenAI's GPT-6.2 Astra**, both at high
 effort, each given the rubric and the wheels. Every pair was asked twice, in both orders, to catch
 inconsistency.
@@ -72,16 +72,10 @@ And two different model families agreeing is better evidence than one model bein
 
 The labelers were very consistent. Each gave the same grade in both orders 99% of the time, and
 the two models agreed with each other on 98% of pairs. 1,200 pairs got the same high-confidence
-grade from all four passes and were labeled automatically. The rest went into a review queue:
+grade from all four passes. Where the passes split, the majority grade stands.
 
-- 394 pairs where the models disagreed, changed their minds with the order, or weren't confident,
-  plus a random 10% of the automatic labels as a spot check.
-- A separate **gold test set** of 151 pairs, spread across similarity levels and including the six
-  known bad pairs, to be graded entirely by people.
-
-People grade blind: the review sheet shows only the two flavors and the rubric, never a model's
-grade, so the models can't anchor them. Two of us grade the same 50 test pairs, which tells us how
-often two careful humans agree. That agreement is the ceiling any method can reach.
+We set aside a **test set** of 151 pairs, spread across similarity levels and including the six
+known bad pairs. The methods below are scored on it; the logistic regression never trains on it.
 
 ## Step three: four ways to grade a pair
 
@@ -113,8 +107,8 @@ single call, using the same rubric.
 
 ## Results
 
-These numbers are **provisional**. Until the human grades are in, each test pair's answer comes
-from the labeling models' majority vote, which flatters the two model-based judges.
+Each test pair's answer comes from the labeling models' majority vote, which flatters the two
+model-based judges.
 
 | Method | Macro-F1 | Precision | Recall | Known bad pairs right | Daily winners matching | Cost per day |
 |---|---|---|---|---|---|---|
@@ -140,9 +134,8 @@ A few things stand out:
 
 Our decision rule, written before any results, picks the simplest method within 0.05 macro-F1 of
 the best one, as long as it costs under $0.05 a day and matches the answer key's winner on at
-least 90% of days. On today's provisional numbers no method clears the 90% bar, and the
-decision model is the best of the affordable ones. That may well change once people have graded
-the test set.
+least 90% of days. No method clears the 90% bar, and the decision model is the best of the
+affordable ones.
 
 ## What the misses look like
 
@@ -157,28 +150,21 @@ Each method fails in its own way:
 - **The Claude judge** gave half credit to *fermented grapes / concord grape*, which the answer
   key calls unrelated.
 
-Several of these are judgment calls a person might also make. That's what the two-person overlap
-is for.
+Several of these are judgment calls a person might also make.
 
 ## What it cost
 
 About $19 in total: $15.50 for the two labeling models, $3 for the Claude judge across 38 days,
 $0.50 to re-extract the 2024 notes, and $0.07 for all of the decision model's calls together. Every API call
-is cached, so re-running the analysis once the human grades are in costs nothing.
+is cached, so re-running the analysis costs nothing.
 
 ## What we learned
 
 - **Write the rubric first.** Most of the hard thinking was deciding what "family" means. Tying it
   to a published flavor wheel turned arguments into lookups.
-- **Two model labelers beat one.** Their agreement let us label 80% of pairs automatically and send
-  people only the hard cases.
+- **Two model labelers beat one.** They agreed on 98% of pairs, and where they split, the
+  disagreement itself pointed at the genuinely ambiguous cases.
 - **Simple models plus domain knowledge go a long way.** One signal from the flavor wheel did more
   than every word-level trick combined.
 - **Be suspicious of your best number.** The method that looks best is the one most likely to be
-  benefiting from how the answer key was built. Human grades are the only fix.
-
-## What's next
-
-People grade the 151 test pairs blind, and two of us grade the same 50 to measure agreement. Then
-we re-run everything and replace these provisional numbers with real ones. If a new method wins,
-we'll re-score this season with it and tell the group.
+  benefiting from how the answer key was built.
