@@ -175,9 +175,9 @@ def test_published_link_to_tab_urls(monkeypatch):
 
 
 def test_missing_tabs_reported(monkeypatch):
-    assert season_sheet.missing_tabs() == []                # all five tabs registered in config
+    assert season_sheet.missing_tabs() == []                # every taster's tab is registered in config
     monkeypatch.setattr(config, "TASTER_TAB_GIDS", {"shervin": 1, "caitlin": 2})
-    assert season_sheet.missing_tabs() == ["Ash", "Kelly", "Ben"]
+    assert season_sheet.missing_tabs() == ["Ash", "Kelly", "Ben", "Steve"]
 
 
 def test_judge_half_credit_scores_and_shows_in_report(fake_models):

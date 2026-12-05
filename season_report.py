@@ -22,8 +22,8 @@ import config
 # the dataviz palette script for 5 slots in both modes. Light-mode slots 3-5 sit under 3:1 contrast,
 # so every chart also carries name labels and there's a table view.
 SERIES = [("#2a78d6", "#3987e5"), ("#eb6834", "#d95926"), ("#1baf7a", "#199e70"),
-          ("#eda100", "#c98500"), ("#e87ba4", "#d55181"), ("#008300", "#008300"),
-          ("#6250d6", "#9085e9"), ("#e34948", "#e66767")]
+          ("#eda100", "#c98500"), ("#e87ba4", "#d55181"), ("#6250d6", "#9085e9"),
+          ("#008300", "#008300"), ("#e34948", "#e66767")]   # slot 6 (Steve) is purple: green would read like Ash
 # Sequential blue ramp (steps 100..700) for the ratings table; reversed on dark surfaces so low
 # ratings recede toward the background.
 RAMP = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"]
@@ -278,7 +278,7 @@ def day_block(d, src, show_title=True):
         if hits:
             why = "matched " + ", ".join(f"{_e(m)} → {_e(o)}" for m, o in hits)
         elif miss:
-            why = f"no match (closest: {_e(miss[0])} → {_e(miss[1])})"
+            why = "no match"
         else:
             why = "no notes extracted"
         rated = f" · rated {rating:g}" if rating is not None else ""

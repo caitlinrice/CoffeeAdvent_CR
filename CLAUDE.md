@@ -1,8 +1,8 @@
 # CLAUDE.md
 
 This is a hobby project. Each December we taste the Onyx Coffee advent calendar blind, and this code
-scores whose tasting notes best match the official ones. In 2026 there are five tasters: Shervin, Caitlin
-(the repo owner), Ash, Kelly and Ben. Notes go into the Google Sheet "Onyx Coffee 2026" (https://docs.google.com/spreadsheets/d/1bmFtorIKrFUDjDeZV_OIPkRN5jK317Do5SEzLbuLjfY/edit),
+scores whose tasting notes best match the official ones. In 2026 there are six tasters: Shervin, Caitlin
+(the repo owner), Ash, Kelly, Ben and Steve (added 2026-12-02). Notes go into the Google Sheet "Onyx Coffee 2026" (https://docs.google.com/spreadsheets/d/1bmFtorIKrFUDjDeZV_OIPkRN5jK317Do5SEzLbuLjfY/edit),
 one tab per taster. That sheet is the source of truth. Prefer simple
 solutions over production engineering. See `README.md` for the human-facing workflow
 and `docs/ROADMAP.md` for planned work.
@@ -51,6 +51,11 @@ and `docs/ROADMAP.md` for planned work.
     embedding closeness of the credited pairs, else the single closest note. Day 1 was re-scored;
     its winner didn't change. Past seasons (`ADVENT_YEAR=2025`) still use embedding matching, so
     re-running them stays free. Taster-vs-taster agreement still uses embeddings.
+  - Rubric edits on 2026-12-05, after Caitlin flagged misses; days 1–2 re-graded, winners unchanged.
+    The sour rule covers acidity words only (sour milk is dairy). Cooking, taste and dried words on
+    a fruit are qualifiers (tart cherry, grilled peach, dried apricot are same). Vague fruit words
+    (fruity, fruit bomb, sweet fruit) only match each other. Herbal teas are graded as their plant,
+    so Earl Grey / chamomile is unrelated. The report says plain "no match" with no closest pair.
   - Any change to these changes every score. Don't change them mid-season without asking, and
     call out explicitly any change that would.
 - **Data format.** `data/onyx_advent_<YEAR>.csv` is wide: one row per day, with `<name>_notes` and
@@ -88,8 +93,8 @@ and `docs/ROADMAP.md` for planned work.
   and reports must handle tasters missing from a day: use `season_report.score()`, not
   `d["vs"][s][t]`. Before a day can be scored, print names only, never notes.
 - **N tasters.** Colors follow `config.PARTICIPANTS` order (`season_report.SERIES`, validated for up
-  to 5 in both modes). Pairwise agreement covers every pair (10 for five people). The results
-  page uses a tasters × days heatmap for scores, because grouped bars don't fit five people.
+  to 5 in both modes). Pairwise agreement covers every pair (15 for six people). The results
+  page uses a tasters × days heatmap for scores, because grouped bars don't fit five or six people.
 - **Paths resolve at call time.** `config.DATA_CSV`, `FORM_SNAPSHOT` and `SEASON_DIR` are read when
   functions run, not as default arguments, so tests can monkeypatch them. Keep new code the same way.
   `ADVENT_YEAR=2025` re-runs an old season.

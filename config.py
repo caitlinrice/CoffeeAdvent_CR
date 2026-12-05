@@ -23,6 +23,7 @@ TASTER_TAB_GIDS = {
     "ash": 411001,
     "kelly": 411002,
     "ben": 411003,
+    "steve": 411004,   # added 2026-12-02
 }
 
 # Local snapshot of the Main Sheet tab, in the wide `<participant>_notes` / `_rating` format.
@@ -42,7 +43,7 @@ CACHE_PATH = ROOT / "data" / "cache" / "api_cache.sqlite"  # see api_cache.py; g
 # their own list, so re-running one (ADVENT_YEAR=2025) doesn't wait for people who weren't playing.
 SEASON_PARTICIPANTS = {
     2025: ["shervin", "caitlin", "ash", "kelly"],
-    2026: ["shervin", "caitlin", "ash", "kelly", "ben"],
+    2026: ["shervin", "caitlin", "ash", "kelly", "ben", "steve"],
 }
 PARTICIPANTS = SEASON_PARTICIPANTS.get(YEAR, SEASON_PARTICIPANTS[max(SEASON_PARTICIPANTS)])
 

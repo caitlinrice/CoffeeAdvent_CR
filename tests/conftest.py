@@ -72,6 +72,9 @@ def season(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "SHEET_TABS_DIR", tmp_path / "sheet_tabs_2026")
     monkeypatch.setattr(config, "FORM_SNAPSHOT", tmp_path / "form_responses_2026.csv")
     monkeypatch.setattr(config, "SEASON_DIR", tmp_path / "season_2026")
+    roster = ["shervin", "caitlin", "ash", "kelly", "ben"]   # the tests are written for these five
+    monkeypatch.setattr(config, "PARTICIPANTS", roster)
+    monkeypatch.setattr(config, "SCORED_PARTICIPANTS", roster)
     return tmp_path
 
 

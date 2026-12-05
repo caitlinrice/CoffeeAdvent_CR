@@ -5,7 +5,7 @@ description: Record and score a day of the Coffee Advent. Use when Caitlin paste
 
 # Record and score an advent day
 
-2026 tasters: Shervin, Caitlin (the user), Ash, Kelly, and Ben. Notes live in the Google Sheet
+2026 tasters: Shervin, Caitlin (the user), Ash, Kelly, Ben and Steve. Notes live in the Google Sheet
 **"Onyx Coffee 2026"**
 (https://docs.google.com/spreadsheets/d/1bmFtorIKrFUDjDeZV_OIPkRN5jK317Do5SEzLbuLjfY/edit),
 one tab per taster:
@@ -19,7 +19,7 @@ The scorer downloads the sheet through the publish-to-web link in `.env` and eac
 connector call, load the Sheets tools and read the `anthropic-skills:google-workspace` skill.
 
 ## Register new taster tabs
-When tabs are added (Ash, Kelly and Ben were added 2026-12-01; all five are registered):
+When tabs are added (Ash, Kelly and Ben were added 2026-12-01, Steve on 2026-12-02; all six are registered):
 1. Read the sheet's tab list with `get_spreadsheet` (`fields: ["sheets.properties"]`).
 2. Check each new tab's row 1 has `Day`, a header containing "Notes" and one containing "Rating".
 3. Add each tab's `sheetId` to `config.TASTER_TAB_GIDS` under the lowercase taster name.
@@ -41,7 +41,7 @@ Put each person's message into **their own tab**.
 
 ## Score a day
 1. Run `.venv/bin/python score_day.py <day>`. It downloads the sheet and scores the day once all
-   five tasters and an official source are in, then rebuilds `analysis/season_2026/results.html`,
+   six tasters and an official source are in, then rebuilds `analysis/season_2026/results.html`,
    `leaderboard.md`, and the Signal outputs `share/day_NN.png` (the day's result and standings),
    `share/day_NN_season.png` (rarest notes and recent ratings) and `share/day_NN.txt` (text to paste). Re-running is free, since everything is cached.
 2. If it notes a taster has "no sheet tab registered", do "Register new taster tabs" first.

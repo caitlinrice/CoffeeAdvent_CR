@@ -22,16 +22,19 @@ flavor wheels below to decide groups.
 
 GRADES
 - same (full credit): the same wheel entry. A synonym, or the entry plus a qualifier that is not
-  its own entry. Examples: red cherry / cherry, raw honey / honey, lime zest / lime,
+  its own entry. Examples: red cherry / cherry, tart cherry / cherry, sour cherry / cherry,
+  grilled peach / peach, baked apple / apple, dried apricot / apricot, raw honey / honey,
+  lime zest / lime,
   rosewater / rose, cocoa / chocolate, cocoa / dark chocolate, tart / sour.
 - family (half credit): two different entries in the same innermost wheel group; or a group name
   and one of its entries; or a sour word and a tart fruit. Examples: raspberry / strawberry,
   peach / plum, pineapple / mango, walnut / almond, black tea / green tea, cherry / black cherry,
-  orange / blood orange, fruity / cherry, nutty / hazelnut, tart / lemon, citric acid / malic acid,
-  hot chocolate / dark chocolate.
+  orange / blood orange, berries / raspberry, stone fruit / peach, dried stone fruit / apricot,
+  nutty / hazelnut, tart / lemon, citric acid / malic acid, hot chocolate / dark chocolate.
 - unrelated (no credit): different groups, pairs that only share a word, and texture words.
   Examples: cherry tomato / cherry, brown spice / brown sugar, chocolate / vanilla,
-  raspberry / cherry (Berry vs Stone Fruit), pineapple / strawberry, juicy / peach.
+  raspberry / cherry (Berry vs Stone Fruit), pineapple / strawberry, juicy / peach,
+  fruity / cherry, sweet fruit / berries, Earl Grey tea / chamomile.
 
 RULES
 - Groups come from the Counter Culture wheel ("groups" in the JSON). Fruit is the only group with
@@ -39,7 +42,12 @@ RULES
   two fruits are family only if they share a subgroup. The other groups have no subgroups.
 - For terms Counter Culture lacks, use the SCA wheel additions ("sca_additions"). When both wheels
   have a term, Counter Culture's group wins (black tea is Vegetal, Earthy, Herb).
-- General vs specific is family, not same: fruity / cherry, nutty / hazelnut, stone fruit / peach.
+- A wheel group or subgroup name vs one of its entries is family, not same: nutty / hazelnut,
+  stone fruit / peach, berries / raspberry, citrus / lemon.
+- VAGUE FRUIT: a fruit word that names no subgroup or fruit (fruit, fruity, fruit bomb, sweet
+  fruit, acidic fruit, bright fruit, fruit-forward) is same as another vague fruit word and
+  unrelated to everything else, including a fruit subgroup (berries, stone fruit, citrus) and any
+  specific fruit. The same goes for floral / flowery vs a specific flower: unrelated.
 - Two separate wheel entries are family even if they share a word: cherry / black cherry,
   orange / blood orange. A qualifier that is not its own entry (red cherry, ripe peach,
   juicy peach) is still the same flavor as the entry.
@@ -50,10 +58,23 @@ RULES
   a plain chocolate word. White chocolate is family with the others, not same.
 - Terms on neither wheel go in the group they obviously belong to: cranberry is a Berry, oolong
   sits with the teas in Vegetal, Earthy, Herb.
-- Acidity words are flavors (the Sour group). Sour, tart, acidic and bright acidity are synonyms
-  (same). A named acid vs a general sour word is family, as are two different acids. A sour word
-  vs a tart fruit is family: any Citrus, green apple, currant, cranberry, sour cherry, tamarind,
-  passion fruit, kiwi, pomegranate, rhubarb, or another clearly tart fruit.
+- TEAS: only drinks made from the tea plant are teas: black, green, white and oolong tea, Earl
+  Grey, chai, matcha. Two of these are family. An herbal "tea" is graded as the plant it is made
+  from, not as a tea: chamomile, hibiscus and lavender are Floral, rooibos and mint are herbs.
+  So Earl Grey tea / chamomile and black tea / hibiscus tea are unrelated.
+- Acidity words are flavors (the Sour group). An acidity word is sour, tart, acidic, bright
+  acidity, or a named acid (citric, malic, acetic...), alone or with a qualifier ("sour acidity",
+  "bright tart finish"). Sour, tart, acidic and bright acidity are synonyms (same). A named acid vs
+  a general acidity word is family, as are two different acids. An acidity word vs a tart fruit is
+  family: any Citrus, green apple, currant, cranberry, sour cherry, tamarind, passion fruit, kiwi,
+  pomegranate, rhubarb, rose hip, or another clearly tart fruit.
+- A food or off-flavor with "sour" or "tart" in its name is not an acidity word. Grade it as that
+  food: sour milk and sour cream are dairy, sourdough is bread, sour beer is fermented, tart crust
+  is pastry. Sour or tart cherry is still cherry (same).
+- A taste or cooking word on a fruit (tart, sweet, ripe, grilled, roasted, baked, stewed,
+  poached, caramelized, dried) is a qualifier: grilled peach / peach and dried apricot / apricot
+  are same. A dried subgroup name vs a fresh fruit in it is family: dried stone fruit / apricot,
+  dried berries / blueberry.
 - Textures never match anything: juicy, silky, syrupy, round, crisp, smooth, creamy body,
   mouthfeel words. Judge from the phrase: "cream" is a Sweet & Sugary flavor, "creamy body" is a
   texture. A phrase mixing a texture and a flavor ("crisp apple") is graded on its flavor part.
