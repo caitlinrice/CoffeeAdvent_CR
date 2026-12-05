@@ -254,6 +254,26 @@ def day_rows(d, src):
     return sorted(rows, key=lambda r: (r[0] != w, -r[1]))
 
 
+def best_catch(d, src):
+    """The rarest taster note that earned credit against src today: {taster, mine, theirs, credit,
+    rarity}, or None. Rarity is our own score for the taster's note (rarity_metrics), not how often
+    Onyx uses the flavor; norming by Onyx's own word frequency is on the roadmap."""
+    best = None
+    for t, v in d["vs"].get(src, {}).items():
+        rar = {n["note"]: n["rarity"] for n in d.get("rarity", {}).get(t, [])}
+        for p in v["pairs"]:
+            if p["counted"] and p.get("credit", 1.0) > 0 and p["mine"] in rar:
+                c = {"taster": t, "mine": p["mine"], "theirs": p["theirs"],
+                     "credit": p.get("credit", 1.0), "rarity": rar[p["mine"]]}
+                if best is None or (c["rarity"], c["credit"]) > (best["rarity"], best["credit"]):
+                    best = c
+    return best
+
+
+def _catch_text(c):
+    return f"{c['mine']} → {c['theirs']}" + (" (½)" if c["credit"] == 0.5 else "")
+
+
 def most_in_sync_today(d):
     if not d["agreement"]:
         return None
@@ -290,6 +310,9 @@ def day_block(d, src, show_title=True):
     if d["rarest"]:
         r = d["rarest"][0]
         parts.append(f"<li><span class='label'>Rarest note</span> “{_e(r['note'])}” ({_name(r['taster'])})</li>")
+    catch = best_catch(d, src)
+    if catch:
+        parts.append(f"<li><span class='label'>Best catch</span> {_e(_catch_text(catch))} ({_name(catch['taster'])})</li>")
     sync = most_in_sync_today(d)
     if sync:
         parts.append(f"<li><span class='label'>Most in sync</span> {_e(sync[0])} ({sync[1]:.2f})</li>")
@@ -565,6 +588,9 @@ def share_text(days):
     lines.append("")
     if d["rarest"]:
         lines.append(f"🦄 Rarest note: “{d['rarest'][0]['note']}” ({d['rarest'][0]['taster']})")
+    catch = best_catch(d, src)
+    if catch:
+        lines.append(f"🎯 Best catch: {_catch_text(catch)} ({catch['taster']})")
     sync = most_in_sync_today(d)
     if sync:
         lines.append(f"🤝 Most in sync: {sync[0]}")
@@ -581,6 +607,13 @@ def share_text(days):
             awards[day["rarest"][0]["taster"]] = awards.get(day["rarest"][0]["taster"], 0) + 1
     if awards:
         lines.append("Rare-note awards: " + ", ".join(f"{t} {n}" for t, n in sorted(awards.items(), key=lambda kv: -kv[1])))
+    catches = {}
+    for day in days:
+        c = best_catch(day, src)
+        if c:
+            catches[c["taster"]] = catches.get(c["taster"], 0) + 1
+    if catches:
+        lines.append("Best-catch awards: " + ", ".join(f"{t} {n}" for t, n in sorted(catches.items(), key=lambda kv: -kv[1])))
     return "\n".join(lines) + "\n"
 
 

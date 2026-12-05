@@ -46,6 +46,15 @@ Written 2026-11-18, which leaves about two weeks before day 1. Effort estimates 
 10. **Housekeeping on the key.** The 2024 README (now `archive/2024/README.md`, and in git history)
     shows a prefix of an OpenAI key. It's only a prefix, but if that key is still live, rotating it
     is cheap insurance.
+11. **Rarity norms from Onyx's own words.** The 🎯 Best catch award (added 2026-12-05) uses our
+    rarity score for the taster's note (distance from the flavor wheel, uncommon phrasing). Better:
+    how often Onyx lists that flavor, or its wheel group, across 2024-2026, so catching "rubber"
+    beats catching "cherry". Then try weighting matched credit by it (capped at about 2x) and
+    re-score past seasons to see how often the winner changes.
+12. **Comparison-based answer key for matching.** Rank pairs by "which is the better match?"
+    (decision model, both orders, Bradley-Terry with clearly good and bad anchor pairs) instead of
+    three bins, and a hard-pair test set (word traps, qualifiers, near misses) to run before any
+    rubric edit.
 
 ## Long-term goal: AdventCompanion app
 

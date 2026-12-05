@@ -118,6 +118,9 @@ def test_report_layout_and_signal_summary(season, fake_models, monkeypatch):
     assert "🏆 Caitlin 1.00" in text and "Standings: Caitlin 1" in text
     assert "**" not in text                                  # plain text for Signal, no markdown
     assert "Rare-note awards:" in text
+    assert "🎯 Best catch: cherry → cherry (Caitlin)" in text   # rarest credited note (fake rarity = length)
+    assert "Best-catch awards: Caitlin 1" in text
+    assert "Best catch</span> cherry → cherry" in page
     season_card = (config.SEASON_DIR / "share" / "day_01_season_card.html").read_text()
     assert "<h2>Rarest notes</h2>" in season_card and "<h2>Ratings</h2>" in season_card
     assert "Standings" not in season_card                    # standings live on the first image
